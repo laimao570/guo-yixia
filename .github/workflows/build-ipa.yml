@@ -1,0 +1,84 @@
+# guo一下未签名 IPA 编译（手动触发；本地备好，未经批准不推送、不触发）
+# 基于 project.yml 只读审查：XcodeGen 生成 HongGuo 工程，core/ 用 Node 打包 JS 核心（preBuildScript 也会在有 node_modules 时打包），
+# Vendor/lvguo 静态库随仓库提供。需要 Xcode 26+（液态玻璃 API）与 iOS 18.4 部署目标。
+name: Build IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（IPA 文件名用，须与 project.yml MARKETING_VERSION 一致）"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: core/package-lock.json
+
+      - name: Build JS core
+        working-directory: core
+        run: |
+          npm ci
+          node build.cjs
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild \
+            -project HongGuo.xcodeproj \
+            -scheme HongGuo \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned IPA
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          APP="build/Build/Products/Release-iphoneos/HongGuo.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          IPA="guo-yixia-${VERSION}-unsigned.ipa"
+          zip -qry "$IPA" Payload
+          ls -lh "$IPA"
+          shasum -a 256 "$IPA"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: guo-yixia-${{ inputs.version }}-unsigned-ipa
+          path: guo-yixia-${{ inputs.version }}-unsigned.ipa
+          if-no-files-found: error
