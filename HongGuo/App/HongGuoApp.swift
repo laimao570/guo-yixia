@@ -172,46 +172,267 @@ enum HGRootTab: String, CaseIterable, Hashable {
     }
 }
 
-/// 底部居中胶囊：首页 / 推荐 / 搜索 / 我的 / 布局。清透玻璃、每键独立轮廓不融成一团，文字跟随系统外观可读；
-/// 布局键弹三布局菜单，与设置「首页布局」同步同一状态。推荐页播放时整条隐藏（沿用原行为，靠返回键回首页）。
+/// 底部悬浮胶囊（1.0.4）：收起只剩蓝底「布局」键（带当前页小红点，默认右下）；
+/// 点开首页 / 推荐 / 搜索 / 我的向内侧依次弹性弹出（靠右向左、靠左向右防出屏），每键独立玻璃轮廓、当前页高亮，
+/// 选功能切换并收起，点空白收起；展开后再点布局键，上方弹 Netflix / Bilibili / YouTube 三布局菜单，
+/// 选后切首页并收起。长按 0.25 秒后可拖动，松手吸附左右边缘回弹，位置记住。推荐页整条隐藏（挂载处控制）。
 struct HGBottomCapsule: View {
     @Binding var selection: HGRootTab
     @AppStorage(HGHomeLayout.key) private var layoutRaw = HGHomeLayout.netflix.rawValue
+    /// 吸附侧与纵向位置（中心 Y 占容器高比例；-1 = 默认贴底），拖动松手后写入，下次打开还在原处
+    @AppStorage("hg.capsule.side.v1") private var sideRaw = "right"
+    @AppStorage("hg.capsule.y.v1") private var savedY = -1.0
+    @State private var expanded = false
+    @State private var showLayoutMenu = false
+    @State private var containerSize: CGSize = .zero
+    @State private var safeTop: CGFloat = 0
+    @State private var safeBottom: CGFloat = 0
+    /// 长按拖动：按下时刻 / 计时令牌（取消旧计时）/ 是否已长按满 0.25 秒进入拖动 / 当前拖动偏移
+    @State private var pressStart: Date?
+    @State private var pressToken = 0
+    @State private var dragArmed = false
+    @State private var dragOffset: CGSize = .zero
+
     private var layout: HGHomeLayout { HGHomeLayout(rawValue: layoutRaw) ?? .netflix }
+    private var isLeft: Bool { sideRaw == "left" }
+    private let keyW: CGFloat = 56
+    private let keyH: CGFloat = 52
+    private let gap: CGFloat = 6
+    private let edge: CGFloat = 16
+    private static let blue = Color(red: 26.0 / 255, green: 110.0 / 255, blue: 224.0 / 255) // #1A6EE0
+
+    /// 布局键静止时的中心（吸附侧边缘 + 记住的纵向位置）
+    private var baseCenter: CGPoint {
+        let w = max(containerSize.width, keyW + edge * 2)
+        let h = max(containerSize.height, keyH)
+        let x = isLeft ? edge + keyW / 2 : w - edge - keyW / 2
+        let topY = safeTop + 12 + keyH / 2
+        let bottomY = h - safeBottom - 12 - keyH / 2
+        let y = savedY < 0 ? bottomY : min(max(CGFloat(savedY) * h, topY), bottomY)
+        return CGPoint(x: x, y: y)
+    }
+    private var center: CGPoint {
+        CGPoint(x: baseCenter.x + dragOffset.width, y: baseCenter.y + dragOffset.height)
+    }
+    /// 键太靠上时三布局菜单改到下方弹，防出屏
+    private var menuBelow: Bool { center.y < safeTop + 210 }
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(HGRootTab.allCases, id: \.self) { t in
-                key(icon: selection == t ? t.icon + ".fill" : t.icon, title: t.rawValue, on: selection == t) {
-                    selection = t
+        GeometryReader { geo in
+            ZStack {
+                // 展开时点空白收起；收起时不吃点击，容器不挡页面
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { collapse() }
+                    .allowsHitTesting(expanded || showLayoutMenu)
+                ZStack {
+                    tabKeys
+                    layoutMenu
+                    layoutKey
                 }
-                .accessibilityIdentifier("hg.tab.\(t.rawValue)")
-                .accessibilityAddTraits(selection == t ? .isSelected : [])
+                .position(center)
             }
-            Menu {
-                ForEach(HGHomeLayout.allCases) { l in
-                    Button {
-                        withAnimation(.snappy) { layoutRaw = l.rawValue }
-                        selection = .discover
-                    } label: {
-                        Label(l.title, systemImage: layout == l ? "checkmark" : l.icon)
-                    }
-                    .accessibilityIdentifier("hg.layout.\(l.rawValue)")
-                }
-            } label: {
-                keyLabel(icon: layout.icon, title: "布局", on: false)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("布局，当前 \(layout.title)")
-            .accessibilityIdentifier("hg.tab.layout")
+            .frame(width: geo.size.width, height: geo.size.height)
+            .opacity(containerSize == .zero ? 0 : 1) // 容器尺寸测得前不显示，防首帧闪到左上角
+            .onChange(of: geo.size, initial: true) { _, s in containerSize = s }
+            .onChange(of: geo.safeAreaInsets.top, initial: true) { _, v in safeTop = v }
+            .onChange(of: geo.safeAreaInsets.bottom, initial: true) { _, v in safeBottom = v }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hg.tab.capsule")
     }
 
-    private func key(icon: String, title: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { keyLabel(icon: icon, title: title, on: on) }
+    /// 首页 / 推荐 / 搜索 / 我的：从布局键后面向内侧依次弹出（离布局键越近越先出，间隔约 0.03 秒，弹簧过冲）
+    @ViewBuilder private var tabKeys: some View {
+        ForEach(Array(HGRootTab.allCases.enumerated()), id: \.element) { index, t in
+            // 离布局键的格数：靠右时「我的」最近、「首页」最远；靠左时反过来，阅读顺序不变
+            let dist = isLeft ? index + 1 : HGRootTab.allCases.count - index
+            let dx = CGFloat(isLeft ? 1 : -1) * CGFloat(dist) * (keyW + gap)
+            Button {
+                selection = t
+                collapse()
+            } label: {
+                keyLabel(icon: selection == t ? t.icon + ".fill" : t.icon, title: t.rawValue, on: selection == t)
+            }
             .buttonStyle(.plain)
+            .offset(x: expanded ? dx : 0)
+            .scaleEffect(expanded ? 1 : 0.5)
+            .opacity(expanded ? 1 : 0)
+            .allowsHitTesting(expanded)
+            .accessibilityHidden(!expanded)
+            .accessibilityIdentifier("hg.tab.\(t.rawValue)")
+            .accessibilityAddTraits(selection == t ? .isSelected : [])
+            .animation(.spring(response: 0.42, dampingFraction: 0.62)
+                .delay(expanded ? Double(dist - 1) * 0.03 : Double(HGRootTab.allCases.count - dist) * 0.02),
+                       value: expanded)
+            .zIndex(Double(HGRootTab.allCases.count - dist))
+        }
+    }
+
+    /// 三布局菜单：展开后再点布局键弹出，选后切首页并收起；与设置「首页布局」同步同一状态
+    private var layoutMenu: some View {
+        VStack(spacing: gap) {
+            ForEach(Array(HGHomeLayout.allCases.enumerated()), id: \.element) { index, l in
+                // 离布局键的格数：菜单在上方时最下面一项最近，在下方时最上面一项最近
+                let dist = menuBelow ? index + 1 : HGHomeLayout.allCases.count - index
+                Button {
+                    withAnimation(.snappy) { layoutRaw = l.rawValue }
+                    selection = .discover
+                    collapse()
+                } label: {
+                    menuLabel(l)
+                }
+                .buttonStyle(.plain)
+                .scaleEffect(showLayoutMenu ? 1 : 0.6, anchor: menuBelow ? .top : .bottom)
+                .opacity(showLayoutMenu ? 1 : 0)
+                .allowsHitTesting(showLayoutMenu)
+                .accessibilityHidden(!showLayoutMenu)
+                .accessibilityIdentifier("hg.layout.\(l.rawValue)")
+                .accessibilityAddTraits(layout == l ? .isSelected : [])
+                .animation(.spring(response: 0.4, dampingFraction: 0.65)
+                    .delay(showLayoutMenu ? Double(dist - 1) * 0.03 : Double(HGHomeLayout.allCases.count - dist) * 0.02),
+                           value: showLayoutMenu)
+            }
+        }
+        // 与布局键同侧对齐（右靠右、左靠左）防出屏；收起时缩回布局键后面
+        .offset(x: CGFloat(isLeft ? 1 : -1) * 46,
+                y: CGFloat(menuBelow ? 1 : -1) * (showLayoutMenu ? keyH / 2 + gap + 72 : 36))
+        .animation(.spring(response: 0.4, dampingFraction: 0.7), value: showLayoutMenu)
+        .allowsHitTesting(showLayoutMenu)
+        .zIndex(9)
+    }
+
+    private func menuLabel(_ l: HGHomeLayout) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: l.icon)
+                .font(.system(size: 16, weight: .medium))
+                .frame(width: 22)
+            Text(l.title).font(.system(size: 15, weight: layout == l ? .semibold : .medium))
+            Spacer()
+            if layout == l {
+                Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold))
+            }
+        }
+        .foregroundStyle(layout == l ? HGTheme.accent : HGTheme.textPrimary)
+        .padding(.horizontal, 14)
+        .frame(width: 148, height: 44)
+        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .hgGlassPill(22, tint: layout == l ? HGTheme.accent.opacity(0.16) : nil)
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .strokeBorder(HGTheme.textPrimary.opacity(layout == l ? 0.28 : 0.16), lineWidth: 1))
+    }
+
+    /// 收起时唯一可见的蓝底布局键；右上角小红点标当前页（展开后当前页已有高亮，红点收起）
+    private var layoutKey: some View {
+        VStack(spacing: 3) {
+            Image(systemName: layout.icon)
+                .font(.system(size: 20, weight: .medium))
+                .frame(height: 23)
+            Text("布局").font(.system(size: 11, weight: .semibold)).lineLimit(1)
+        }
+        .foregroundStyle(.white)
+        .frame(width: keyW, height: keyH)
+        .background(Self.blue, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+            .strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
+        .overlay(alignment: .topTrailing) {
+            if !expanded {
+                Circle().fill(Color.red)
+                    .frame(width: 9, height: 9)
+                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5))
+                    .offset(x: 2, y: -2)
+            }
+        }
+        .shadow(color: Self.blue.opacity(0.35), radius: 10, y: 4)
+        .scaleEffect(dragArmed ? 1.1 : 1)
+        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: dragArmed)
+        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .gesture(layoutGesture)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("布局，当前 \(layout.title)")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { handleLayoutTap() }
+        .accessibilityIdentifier("hg.tab.layout")
+        .zIndex(10)
+    }
+
+    /// 点按与拖动区分：按下先计时，0.25 秒内松手算点按；满 0.25 秒进入拖动跟手，松手吸附边缘；
+    /// 计时内先滑动超过 12pt 则这次手势作废（既不点按也不拖动）
+    private var layoutGesture: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { v in
+                if pressStart == nil {
+                    pressStart = Date()
+                    pressToken += 1
+                    let token = pressToken
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(250))
+                        guard pressToken == token, pressStart != nil, !dragArmed else { return }
+                        dragArmed = true
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        if expanded || showLayoutMenu { collapse() }
+                    }
+                }
+                if dragArmed {
+                    dragOffset = clampedOffset(v.translation)
+                } else if hypot(v.translation.width, v.translation.height) > 12 {
+                    pressToken += 1 // 取消长按计时
+                    pressStart = .distantPast // 标记作废：松手不再算点按
+                }
+            }
+            .onEnded { v in
+                let held = pressStart.map { Date().timeIntervalSince($0) } ?? 0
+                pressToken += 1
+                pressStart = nil
+                if dragArmed {
+                    snap()
+                } else if held < 0.25, hypot(v.translation.width, v.translation.height) < 12 {
+                    handleLayoutTap()
+                }
+                dragArmed = false
+            }
+    }
+
+    /// 拖动时把键中心夹在屏幕内（四边留边距，不出屏）
+    private func clampedOffset(_ t: CGSize) -> CGSize {
+        let b = baseCenter
+        let minX = edge + keyW / 2
+        let maxX = max(minX, containerSize.width - edge - keyW / 2)
+        let minY = safeTop + 12 + keyH / 2
+        let maxY = max(minY, containerSize.height - safeBottom - 12 - keyH / 2)
+        return CGSize(width: min(max(b.x + t.width, minX), maxX) - b.x,
+                      height: min(max(b.y + t.height, minY), maxY) - b.y)
+    }
+
+    /// 松手吸附最近的左右边缘并回弹，纵向位置一并记住
+    private func snap() {
+        let c = center
+        let w = max(containerSize.width, 1)
+        let h = max(containerSize.height, 1)
+        let topY = safeTop + 12 + keyH / 2
+        let bottomY = h - safeBottom - 12 - keyH / 2
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.72)) {
+            sideRaw = c.x < w / 2 ? "left" : "right"
+            savedY = Double(min(max(c.y, topY), bottomY) / h)
+            dragOffset = .zero
+        }
+    }
+
+    private func handleLayoutTap() {
+        if !expanded {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.62)) { expanded = true }
+        } else if !showLayoutMenu {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) { showLayoutMenu = true }
+        } else {
+            collapse()
+        }
+    }
+
+    private func collapse() {
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.75)) {
+            expanded = false
+            showLayoutMenu = false
+        }
     }
 
     private func keyLabel(icon: String, title: String, on: Bool) -> some View {
@@ -222,7 +443,7 @@ struct HGBottomCapsule: View {
             Text(title).font(.system(size: 11, weight: on ? .semibold : .medium)).lineLimit(1)
         }
         .foregroundStyle(on ? HGTheme.accent : HGTheme.textPrimary)
-        .frame(width: 56, height: 52)
+        .frame(width: keyW, height: keyH)
         .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .hgGlassPill(26, tint: on ? HGTheme.accent.opacity(0.16) : nil)
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
@@ -261,10 +482,10 @@ struct HGRootView: View {
             .tint(HGTheme.textPrimary)
             .background(HGTabBarProbe().allowsHitTesting(false))
             .toolbarVisibility(.hidden, for: .tabBar)
-            .overlay(alignment: .bottom) {
+            // 悬浮胶囊全屏挂载、自己定位（默认右下、可拖动吸附）；推荐页不挂，整条隐藏靠返回键回首页
+            .overlay {
                 if tab != .feed {
                     HGBottomCapsule(selection: $tab)
-                        .padding(.bottom, 12)
                 }
             }
             // 系统会把上次选中的标签恢复回来（DouDuo 也踩过）：冷启动固定回首页
