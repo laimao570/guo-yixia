@@ -11,17 +11,17 @@
       "name": "猫果",
       "bundleIdentifier": "com.maoguo.app",
       "type": "1",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "versionDate": "2026-12-23T02:35:05+08:00",
-      "versionDescription": "## 优化\n- 全面改名统一：显示名改为猫果，GitHub 标题用 maoguo；bundle 改为 com.maoguo.app，仓库改为 laimao570/maoguo，软件源与 IPA 文件名同步（maoguo-1.0.7-unsigned.ipa）。新包名与旧版数据不互通，书架、历史与登录需重新建立。\n- 首页三布局改名：布局一 / 布局二 / 布局三，排列与功能不变。\n- 对外文案统一「基于 GuoDuo 二次开发」，借鉴项目在致谢中提及，许可证保留。\n\n未签名 IPA（build 8，5,802,937 字节，SHA256 b140f03ed73aa3b30c4c953c46a6d0fde674dd02cd4797a90de4e8d4e75b5c10），iOS 18.4 起，需要自备证书签名。数据来自红果平台接口（非官方），接口随时可能失效。GPL-3.0 开源，基于 GuoDuo 二次开发。",
+      "versionDescription": "## 优化\n- 去掉原作者的提示：首次进视频双指手势动画提示、触控板手势提示卡、弹幕状态提示文字、评论锁定气泡。\n- 我们自己的功能提示保留：倍速提示、操作反馈、亮度音量提示、更新弹窗、开屏动画等不变。\n\n未签名 IPA（build 9），iOS 18.4 起，需要自备证书签名。数据来自红果平台接口（非官方），接口随时可能失效。GPL-3.0 开源，基于 GuoDuo 二次开发。",
       "subtitle": "原生 SwiftUI 红果短剧客户端，三布局首页，适配折叠屏与 iPad",
       "localizedDescription": "猫果：基于 GuoDuo 二次开发的红果短剧客户端（非官方），原生 SwiftUI，布局一 / 布局二 / 布局三首页，适配 iPhone Duo 折叠屏、iPad 与普通 iPhone。数据来自红果平台接口（非官方）。安装包为未签名 IPA，需要用自己的证书签名。仅供个人学习交流。",
       "lock": "0",
-      "downloadURL": "https://github.com/laimao570/maoguo/releases/download/v1.0.7/maoguo-1.0.7-unsigned.ipa",
+      "downloadURL": "https://github.com/laimao570/maoguo/releases/download/v1.0.8/maoguo-1.0.8-unsigned.ipa",
       "isLanZouCloud": "0",
       "iconURL": "https://raw.githubusercontent.com/laimao570/maoguo/main/docs/brand/app-icon.png",
       "tintColor": "1A6EE0",
-      "size": 5802937
+      "size": 0
     }
   ]
 }
