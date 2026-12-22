@@ -154,7 +154,7 @@ struct HGAboutSection: View {
     }
 }
 
-/// 关于详情：版本 / 检查更新、开源仓库、致谢（基于 GuoDuo 修改 + 取源核心 hongguo-drama + 参考实现绿果TV + DouDuo）、数据来源、协议
+/// 关于详情：版本 / 检查更新、开源仓库、致谢（基于 GuoDuo 二次开发 + 取源核心 hongguo-drama + 借鉴绿果TV 二次开发 + DouDuo）、数据来源、协议
 struct HGAboutScreen: View {
     private enum CheckState: Equatable { case idle, checking, upToDate(String), failed(String) }
     @State private var state: CheckState = .idle
@@ -165,13 +165,13 @@ struct HGAboutScreen: View {
     private struct Credit: Identifiable { let name: String; let repo: String; let license: String; let use: String; var id: String { repo } }
     private let credits: [Credit] = [
         Credit(name: "GuoDuo", repo: HGUpdateChecker.guoduoRepo, license: "GPL-3.0",
-               use: "guo一下基于 GuoDuo 修改：界面、播放与取源均源自该项目"),
+               use: "guo一下基于 GuoDuo 二次开发：界面、播放与取源均源自该项目"),
         Credit(name: "hongguo-drama", repo: HGUpdateChecker.upstreamRepo, license: "GPL-3.0",
-               use: "取源核心：签名、取片源、解密、搜索、分类、弹幕（core/upstream 原样搬运）"),
+               use: "借鉴 hongguo-drama 二次开发（取源核心）：签名、取片源、解密、搜索、分类、弹幕（core/upstream 原样搬运）"),
         Credit(name: "绿果TV", repo: "Amor5207/lvguo-tv", license: "GPL-3.0",
-               use: "参考实现：账号推荐流、云端历史 / 收藏、手机号登录、分集评论、头像地址、写接口签名"),
+               use: "借鉴绿果TV 二次开发：账号推荐流、云端历史 / 收藏、手机号登录、分集评论、头像地址、写接口签名"),
         Credit(name: "DouDuo", repo: "81199000/DouDuo", license: "MIT",
-               use: "播放器、手势、弹幕引擎、右侧栏、缓存管理界面"),
+               use: "借鉴 DouDuo 二次开发：播放器、手势、弹幕引擎、右侧栏、缓存管理界面"),
     ]
 
     var body: some View {
@@ -191,7 +191,7 @@ struct HGAboutScreen: View {
             }
 
             Section {
-                Text("guo一下基于 GuoDuo 修改，感谢原作者与上游贡献者。")
+                Text("guo一下基于 GuoDuo 二次开发，感谢原作者与上游贡献者。")
                     .font(.footnote).foregroundStyle(HGTheme.textSecondary)
             } header: { Text("致谢") }
             .listRowBackground(HGTheme.groupedRow)

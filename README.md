@@ -6,7 +6,7 @@
 
 <p align="center">原生 SwiftUI 的红果短剧客户端，适配 iPhone Duo 折叠屏、iPad 与普通 iPhone。开源免费，非官方。</p>
 
-**guo一下基于 [GuoDuo](https://github.com/81199000/GuoDuo) 修改**（GPL-3.0，LICENSE 与 NOTICE 原样保留），界面改成三布局 + 可移动布局胶囊 + 视频圆圈功能区，并加了开屏动画、书架搜索排序、首页随机一部（全库随机抽取）、本地观看小结四项自有改动；其余功能沿用原项目：竖滑追剧、弹幕、环境光、折叠屏半折布局、账号同步。
+**guo一下基于 [GuoDuo](https://github.com/81199000/GuoDuo) 二次开发**（GPL-3.0，LICENSE 与 NOTICE 原样保留），界面改成三布局 + 可移动布局胶囊 + 视频圆圈功能区，并加了开屏动画、书架搜索排序、首页随机一部（全库随机抽取）、本地观看小结四项自有改动；其余功能沿用原项目：竖滑追剧、弹幕、环境光、折叠屏半折布局、账号同步。
 
 > 数据来自红果平台接口（非官方），部分片源来自西饭 / 河马接口。接口未公开，随时可能失效；内容是平台真实数据，不造假。
 
@@ -94,11 +94,11 @@ guo一下是非官方客户端，与红果短剧 / 字节跳动、西饭、河�
 
 ## 致谢、上游与许可
 
-guo一下**基于 [GuoDuo](https://github.com/81199000/GuoDuo) 修改**，感谢原作者。GuoDuo 参考和使用的上游项目一并致谢：
+guo一下**基于 [GuoDuo](https://github.com/81199000/GuoDuo) 二次开发**，感谢原作者。GuoDuo 借鉴和使用的上游项目一并致谢：
 
 - **取源核心**：[jackotom/hongguo-drama](https://github.com/jackotom/hongguo-drama)（GPL-3.0）。`core/upstream/` 原样搬运自它，在 App 里用 JavaScriptCore 运行。它的上游贡献者包括 woshishiq1/drpys、N3urda/hongguoTV、tsukiyo-zero/hongguoTV、charlie901208/HGTV 等，详见 [NOTICE](NOTICE) 和各文件头部。
-- **播放核心**：[Amor5207/lvguo-core](https://github.com/Amor5207/lvguo-core)（绿果核心，GPL-3.0）。全集列表和取流由它的 Rust 核心完成，编译成静态库放在 `Vendor/lvguo/`；对应的上游提交见 `Vendor/lvguo/LVGUO_CORE_COMMIT`，本地改动和移植的上游修复见 `Vendor/lvguo/*.patch`，编译脚本 `scripts/build_lvcore.sh`。JS 备用核心里的 `core/lv-single.cjs` 是它 1.1.7 取源路线的 JavaScript 移植，可经签名热更新下发。
-- **参考实现**：[Amor5207/lvguo-tv](https://github.com/Amor5207/lvguo-tv)（绿果 TV，GPL-3.0）。账号推荐流、云端观看记录 / 收藏、手机号登录、分集评论、头像地址、写接口签名这些部分，照它的请求格式实现（没有直接拷贝文件），详见 [NOTICE](NOTICE)。
+- **播放核心**：[Amor5207/lvguo-core](https://github.com/Amor5207/lvguo-core)（绿果核心，GPL-3.0）。全集列表和取流由它的 Rust 核心完成，编译成静态库放在 `Vendor/lvguo/`；对应的上游提交见 `Vendor/lvguo/LVGUO_CORE_COMMIT`，本地改动和借鉴的上游修复见 `Vendor/lvguo/*.patch`，编译脚本 `scripts/build_lvcore.sh`。JS 备用核心里的 `core/lv-single.cjs` 是它 1.1.7 取源路线的 JavaScript 二次开发实现，可经签名热更新下发。
+- **借鉴项目**：[Amor5207/lvguo-tv](https://github.com/Amor5207/lvguo-tv)（绿果 TV，GPL-3.0）。账号推荐流、云端观看记录 / 收藏、手机号登录、分集评论、头像地址、写接口签名这些部分，照它的请求格式实现（没有直接拷贝文件），详见 [NOTICE](NOTICE)。
 - **播放器等组件**：姊妹项目 [DouDuo](https://github.com/81199000/DouDuo)（GPL-3.0，2.0.0 前为 MIT）。
 
 本项目以 [GPL-3.0](LICENSE) 协议开源：你可以自由使用、修改和再分发，但衍生作品同样必须以 GPL-3.0 开源。LICENSE 与 NOTICE 原样保留。

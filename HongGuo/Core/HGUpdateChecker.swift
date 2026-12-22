@@ -21,7 +21,7 @@ enum HGUpdateChecker {
     static let updatePage = URL(string: "https://github.com/laimao570/guo-yixia/releases/latest")!
     /// 问题反馈：GitHub Issues
     static let issuesURL = URL(string: "https://github.com/laimao570/guo-yixia/issues/new")!
-    /// 基于 GuoDuo 修改：原项目仓库（致谢）
+    /// 基于 GuoDuo 二次开发：原项目仓库（致谢）
     static let guoduoRepo = "81199000/GuoDuo"
     /// 上游取源核心（GPL-3.0），「关于」里注明出处
     static let upstreamRepo = "jackotom/hongguo-drama"
