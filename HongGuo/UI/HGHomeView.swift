@@ -28,7 +28,7 @@ enum HGHomeLayout: String, CaseIterable, Identifiable {
     }
     var note: String {
         switch self {
-        case .netflix: "Netflix：顶部每日壁纸横幅 + 一行一个榜单，横着滑。"
+        case .netflix: "Netflix：大海报轮播 + 一行一个榜单，横着滑。"
         case .bilibili: "Bilibili：双列网格海报卡，封面 + 剧名 + 热度。"
         case .youtube: "YouTube：大卡纵列，16:9 封面 + 标题 + 信息行。"
         }
@@ -169,8 +169,8 @@ struct HGHomeView: View {
                 LazyVStack(alignment: .leading, spacing: 24) {
                     // 三布局共用同一份分区与数据（rows / 继续观看 / 我的追剧），只换排版
                     if layout == .netflix {
-                        // 1.0.1：顶部换每日壁纸全宽 16:9 横幅（无文字无点击）；旧竖版海报见 heroLegacy，可回退
-                        HGWallpaperBanner(width: w)
+                        hero(width: w < 600 ? min(w - 32, 520) : w - 32, wide: w >= 600)
+                            .padding(.horizontal, 16)
                     }
                     if zone.isEmpty {
                         continueRow(posterW)
@@ -364,9 +364,8 @@ struct HGHomeView: View {
             ?? HGRankScreen.defaultBoard(zone)
     }
 
-    /// 旧 Netflix 竖版大海报轮播（1.0.0）：1.0.1 顶部已换每日壁纸横幅，
-    /// 本路径保留可回退（把上方 HGWallpaperBanner 换回 heroLegacy 调用即可），勿删。
-    @ViewBuilder private func heroLegacy(width: CGFloat, wide: Bool) -> some View {
+    /// Netflix 大海报轮播：取当前分区榜单前 6 部左右滑，底色随当前海报主色；播放 / 追剧 / 点开详情功能不变
+    @ViewBuilder private func hero(width: CGFloat, wide: Bool) -> some View {
         let key = "\(zone.isEmpty ? "all" : zone)|\(heroBoard)"
         let items = Array((model.rows[key] ?? []).prefix(6))
         if !items.isEmpty {
@@ -462,21 +461,8 @@ struct HGHomeView: View {
             let watched = watchedEpisodes
             HGHomeShelf(title: "我的追剧", id: "favorites", all: { AnyView(HGSeriesListScreen(title: "我的追剧", kind: .favorites, watched: watched)) }) {
                 ForEach(items) { s in
-                    NavigationLink(value: s) {
-                        HGPoster(series: s, width: posterW, top10: model.top10.contains(s.id), watched: watched[s.id])
-                            .overlay(alignment: .topTrailing) {
-                                // 追剧更新角标（1.0.1 本地提醒）：有新集挂 +N，点开详情后清掉
-                                if let n = HGChaseReminder.shared.badges[s.id], n > 0 {
-                                    Text("+\(n)集")
-                                        .font(.caption2.weight(.bold)).foregroundStyle(.white)
-                                        .padding(.horizontal, 6).padding(.vertical, 2)
-                                        .background(Color.red, in: Capsule())
-                                        .padding(4)
-                                }
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .simultaneousGesture(TapGesture().onEnded { HGChaseReminder.shared.clearBadge(s.id) })
+                    NavigationLink(value: s) { HGPoster(series: s, width: posterW, top10: model.top10.contains(s.id), watched: watched[s.id]) }
+                        .buttonStyle(.plain)
                 }
             }
         }
