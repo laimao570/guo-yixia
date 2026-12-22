@@ -315,15 +315,6 @@ struct HGPlayerScreen: View {
                 .presentationDragIndicator(.visible)
                 .hgGlassPanelBackground()
         }
-        .sheet(isPresented: $castPickerShown) {
-            NavigationStack { HGCastPicker { t in startCast(t) } }.presentationDetents([.medium, .large])
-        }
-        .overlay(alignment: .top) {
-            HGCastBanner(session: cast) { stopCast() }.padding(.top, safeTop + (feed != nil ? 44 : 8))
-        }
-        .confirmationDialog("投到哪台电视", isPresented: $castPick, titleVisibility: .visible) {
-            ForEach(HGTVStore.shared.devices) { tv in Button(tv.name) { cast(to: tv) } }
-        }
         .sheet(isPresented: $showEpisodes) {
             HGEpisodeSheet(session: session) { showEpisodes = false }
                 .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
@@ -1075,10 +1066,6 @@ struct HGPlayerScreen: View {
                         withAnimation(.easeOut(duration: 0.2)) { minimal.toggle() }
                         flash(minimal ? "极简模式：按住返回键看标题，暂停时显示详情" : "已退出极简")
                     }
-                    moreItem("tv", cast.active ? "停止投屏" : "投到电视", on: cast.active, id: "hg.more.tv") {
-                        showMore = false
-                        if cast.active { stopCast() } else { castToTV() }
-                    }
                     if session.pip.supported {
                         moreItem("pip.enter", "画中画", id: "hg.more.pip") { showMore = false; session.pip.start() }
                     }
@@ -1343,7 +1330,7 @@ struct HGPlayerScreen: View {
     /// 手机 → 电视：电视从这一集这一秒接着播，手机暂停
     private func castToTV() {
         let tvs = HGTVStore.shared.devices
-        // 一台果多 TV 都没绑过：普通投屏（AirPlay / DLNA 推网址，电视自己来拉）
+        // 一台电视版 都没绑过：普通投屏（AirPlay / DLNA 推网址，电视自己来拉）
         guard !tvs.isEmpty else { castPickerShown = true; return }
         if tvs.count == 1 { cast(to: tvs[0]) } else { castPick = true }
     }

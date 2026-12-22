@@ -306,16 +306,6 @@ struct HGConsolePane: View {
                         withAnimation(.easeOut(duration: 0.3)) { deskLight.toggle() }
                         flash(deskLight ? "环境光投影：开" : "环境光投影：关")
                     }
-                    tile("tv", castActive ? "停止投屏" : "投到电视", on: castActive, id: "hg.console.tv") { onCast() }
-                    VStack(spacing: 4) {
-                        HGAirPlayButton().frame(width: 30, height: 26)
-                        Text("隔空播放").font(.system(size: 11, weight: .medium)).lineLimit(1)
-                    }
-                    .foregroundStyle(.white)
-                    .frame(width: 66, height: 62)
-                    .background(tileBackground(false))
-                    .accessibilityLabel("投屏")
-                    .accessibilityIdentifier("hg.console.airplay")
                     if session.pip.supported {
                         tile("pip.enter", "画中画", id: "hg.console.pip") { session.pip.start() }
                     }
