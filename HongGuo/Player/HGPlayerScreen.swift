@@ -80,8 +80,6 @@ struct HGPlayerScreen: View {
     @State private var lockHint = false
     @State private var lockHintTask: Task<Void, Never>?
 
-    /// 首次进视频：双指左滑进全集的动画提示（只出一次，几秒后自动消失）
-    @State private var twoFingerHint = false
     /// 完整播放页：双指左滑打开的剧详情（推荐页走 feed.openSeries，同一个详情页）
     @State private var detailShown = false
     @State private var resumeAfterDetail = false
@@ -113,8 +111,6 @@ struct HGPlayerScreen: View {
     /// 普通投屏：选电视 / 当前投屏状态
     @State private var castPickerShown = false
     @State private var cast = HGCastSession.shared
-    @State private var commentTip = false
-    @State private var commentTipTask: Task<Void, Never>?
     /// 评论是否占着一侧（侧滑 / 半折常驻）：本视图自己的 body 里算出来，不能用环境值读回自己
     @State private var commentsInPane = false
     /// 桌面姿态操作台在：弹幕搬到操作台上，视频上不再画
@@ -353,13 +349,6 @@ struct HGPlayerScreen: View {
         }
         .onChange(of: session.lockedBoost) { _, _ in restartLockBadgeTimer() }
         .onChange(of: session.index, initial: true) { _, _ in prefetchLaterSeasons() }
-        .overlay {
-            if twoFingerHint {
-                HGTwoFingerHint(text: "双指左滑：剧集详情", lines: ["双指右滑：返回", "双击点赞　右侧长按 2 倍速", "左下长按：播放设置　左右滑快进快退"])
-                    .transition(.opacity)
-            }
-        }
-        .task { await showTwoFingerHintOnce() }
         // 看视频的页面不跟白天模式：始终深色
         .environment(\.colorScheme, .dark)
         // 详情页回来（边缘右滑 / 返回键 / 详情里点了集数）：跟推荐页一样接着放
@@ -375,8 +364,6 @@ struct HGPlayerScreen: View {
 
     /// 双指左滑：推荐页、完整播放页都进这部剧的详情
     private func openAllEpisodes() {
-        HGGestureHint.markUsed()
-        withAnimation(.easeOut(duration: 0.2)) { twoFingerHint = false }
         if let feed { feed.openSeries(session.position); return }
         // 跟推荐页 openDetail 一样：suspend（不算用户暂停），回来 resumeIfSuspended
         if session.isPlaying { session.suspend(); resumeAfterDetail = true }
@@ -394,22 +381,6 @@ struct HGPlayerScreen: View {
             session.suspend()
         }
         detailShown = false
-    }
-
-    /// 第一次进视频：开播后弹一次双指左滑提示，4 秒后自动收
-    /// 没用过双指手势时，每次启动 App 后第一次看视频（常规模式）提示一次；半折叠由触控板自己提示
-    private func showTwoFingerHintOnce() async {
-        guard !HGGestureHint.used, !HGGestureHint.playerShown else { return }
-        for _ in 0..<30 {
-            if session.isPlaying && session.position > 0.5 { break }
-            try? await Task.sleep(for: .milliseconds(500))
-            if Task.isCancelled { return }
-        }
-        guard !HGGestureHint.used, !HGGestureHint.playerShown, !consoleShown, !Task.isCancelled else { return }
-        HGGestureHint.playerShown = true
-        withAnimation(.easeOut(duration: 0.3)) { twoFingerHint = true }
-        try? await Task.sleep(for: .seconds(4))
-        withAnimation(.easeOut(duration: 0.4)) { twoFingerHint = false }
     }
 
     /// 锁定 2× 后，提示只留 5 秒；重新锁定会重新显示
@@ -593,7 +564,7 @@ struct HGPlayerScreen: View {
                     },
                     onPinchCancelled: { pinchScale = 1 },
                     onTwoFingerSwipeLeft: { openAllEpisodes() },
-                    onTwoFingerSwipeRight: { HGGestureHint.markUsed(); goBack() })
+                    onTwoFingerSwipeRight: { goBack() })
                     .modifier(HGSurfaceA11y(session: session, current: page == i, number: ep.number))
                 if heartBurst { Image(systemName: "heart.fill").font(.system(size: 96)).foregroundStyle(HGTheme.accent).transition(.scale.combined(with: .opacity)).allowsHitTesting(false) }
                 if pausedByUser {
@@ -643,13 +614,6 @@ struct HGPlayerScreen: View {
         return GeometryReader { geo in
             ZStack {
                 VStack(spacing: 0) {
-                    HStack(spacing: 12) {
-                        Spacer()
-                        if let notice = session.danmakuNotice, danmakuOn {
-                            Text(notice).font(.caption2).foregroundStyle(DDMedia.onMediaSecondary).ddMediaLabelShadow()
-                        }
-                    }
-                    .padding(.horizontal, DDMedia.chromeSidePadding).padding(.top, safeTop)
                     Spacer()
                 }
                 if showInfo {
@@ -723,10 +687,6 @@ struct HGPlayerScreen: View {
             }
             orbView(size: size).position(center)
                 .transaction { tr in if orbMoved { tr.disablesAnimations = true } } // 移位拖动 1:1 跟手
-            if commentTip {
-                commentTipBubble.position(x: min(max(center.x - 90, 140), max(140, size.width - 140)),
-                                          y: max(safeTop + 30, center.y - 112))
-            }
         }
         .frame(width: size.width, height: size.height)
         .accessibilityElement(children: .contain)
@@ -895,14 +855,14 @@ struct HGPlayerScreen: View {
         }
     }
 
-    /// 扇形四项触发后自动收回；评论锁定提示保留（气泡锚在圆圈上方）
+    /// 扇形四项触发后自动收回
     private func fanAction(_ i: Int) {
         collapseFan()
         switch i {
         case 0: toggleLike()
         case 1:
             if session.series.source != .hongguo { flash("该来源暂不支持评论") }
-            else if session.episode.number > HGCommentPolicy.publicEpisodes { showCommentTip() }
+            else if session.episode.number > HGCommentPolicy.publicEpisodes { }
             else { showComments = true }
         case 2: library.toggleFavorite(session.series)
         default: goBack()
@@ -927,29 +887,6 @@ struct HGPlayerScreen: View {
     }
 
     private func goBack() { if let feed { feed.back() } else { dismiss() } }
-
-    /// 第 5 集以后：评论按钮旁边弹一个小气泡，2.5 秒自动收
-    private func showCommentTip() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        commentTipTask?.cancel()
-        withAnimation(.snappy) { commentTip = true }
-        commentTipTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(2.5))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.25)) { commentTip = false }
-        }
-    }
-
-    /// 评论锁定提示气泡（锚在圆圈上方，跟着圆圈位置走）
-    private var commentTipBubble: some View {
-        Text("第 \(HGCommentPolicy.publicEpisodes) 集以后的评论，目前不支持观看")
-            .font(.caption.weight(.medium)).foregroundStyle(.white)
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .ddMediaGlassCapsule()
-            .fixedSize()
-            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .trailing)))
-            .accessibilityIdentifier("hg.comments.lockedTip")
-    }
 
     /// 桌面姿态：控制面板呼出时视频左上角显示剧名 + 第几集 · 时长，跟面板一起收
     @ViewBuilder private func consoleTitle(_ ep: HGEpisode) -> some View {
@@ -1826,51 +1763,6 @@ extension View {
         }
     }
 }
-
-/// 首次进视频的手势提示：两个指头圆点从右往左划，循环到消失
-struct HGTwoFingerHint: View {
-    let text: String
-    var lines: [String] = []
-    @State private var go = false
-    var body: some View {
-        VStack(spacing: 18) {
-            ZStack {
-                // 拖尾箭头
-                Image(systemName: "arrow.left")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .offset(x: -70)
-                HStack(spacing: 14) {
-                    ForEach(0..<2, id: \.self) { _ in
-                        Circle().fill(.white.opacity(0.92)).frame(width: 30, height: 30)
-                            .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 6).scaleEffect(1.35))
-                    }
-                }
-                .offset(x: go ? -46 : 46)
-                .opacity(go ? 0.15 : 1)
-            }
-            .frame(width: 200, height: 60)
-            Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-            if !lines.isEmpty {
-                VStack(spacing: 4) {
-                    ForEach(lines, id: \.self) { Text($0) }
-                }
-                .font(.caption).foregroundStyle(.white.opacity(0.75))
-                .padding(.top, -8)
-            }
-        }
-        .padding(.horizontal, 26).padding(.vertical, 22)
-        .ddMediaGlassCapsule()
-        .ddMediaLabelShadow()
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("hg.hint.twoFinger")
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: false)) { go = true }
-        }
-    }
-}
-
 
 // MARK: - 跟着播放进度刷的小视图（菜单栏本体不读进度，不跟着每 0.25 秒重算）
 

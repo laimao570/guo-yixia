@@ -186,7 +186,6 @@ final class HGPlaybackSession {
     private(set) var playingTier = 0
     private(set) var availableTiers: [Int] = []
     var danmaku: [DYDanmaku] = []
-    var danmakuNotice: String?
     var clock = DYDanmakuClock()
     var lockedBoost = false
     /// 官方统计（App 详情接口）：本剧追剧数 / 播放量，每集评论数 / 点赞数
@@ -548,7 +547,7 @@ final class HGPlaybackSession {
         loadTask?.cancel()
         let from = index
         index = i; failed = nil; userPaused = false
-        position = 0; duration = 0; danmaku = []; danmakuNotice = nil; frameReady = false
+        position = 0; duration = 0; danmaku = []; frameReady = false
         aheadTask?.cancel()
         clock = DYDanmakuClock()
         let vid = episodes[i].vid
@@ -773,7 +772,7 @@ final class HGPlaybackSession {
     private func loadDanmaku(_ vid: String) {
         danmakuTask?.cancel()
         danmakuVid = vid
-        guard series.source == .hongguo else { danmakuNotice = "该来源没有弹幕"; return }
+        guard series.source == .hongguo else { return }
         let sid = series.series_id
         danmakuTask = Task { [weak self] in
             // 时长：先等播放器给出（最多 8 秒），拿不到按 1 小时
@@ -788,10 +787,8 @@ final class HGPlaybackSession {
                 let r = try await HGAPI.danmaku(series: sid, vid: vid, startMs: 0, durationMs: durationMs)
                 guard let self, !Task.isCancelled, self.danmakuVid == vid else { return }
                 self.danmaku = r.items
-                self.danmakuNotice = r.items.isEmpty ? "本集暂无弹幕" : nil
             } catch {
                 guard let self, !Task.isCancelled, self.danmakuVid == vid else { return }
-                self.danmakuNotice = "弹幕源暂不可用"
             }
         }
     }
