@@ -15,7 +15,7 @@ struct PlayerGestureView: UIViewRepresentable {
     var onLongPressLock: () -> Void = {}
     /// 长按后手指上滑一段 → 取消锁定、恢复 1 倍
     var onLongPressUnlock: () -> Void = {}
-    /// 下半部分长按（y > 0.5）：打开播放设置；上半部分长按仍是 2 倍速
+    /// 左下长按（x ≤ 0.5 且 y > 0.5）：打开播放设置；右半屏长按一律 2 倍速（右侧拇指区加速），左上长按也是 2 倍速
     var onContextMenu: (() -> Void)? = nil
     var onSeekBegan: () -> Void
     var onSeekChanged: (CGFloat, CGFloat) -> Void         // (横向位移, 宽度)
@@ -149,15 +149,17 @@ struct PlayerGestureView: UIViewRepresentable {
                 var p = view?.superview
                 while let x = p, !(x is UIScrollView) { p = x.superview }
                 if let sv = p as? UIScrollView { sv.panGestureRecognizer.isEnabled = false; frozenScroll = sv }
-                // 下半部分长按出播放设置，上半部分长按 2 倍速：按本视图高度分界
-                let yFraction = g.location(in: view).y / max(view?.bounds.height ?? 1, 1)
-                pressOpensMenu = parent.onContextMenu != nil && yFraction > 0.5
+                // 分区：右半屏长按一律 2 倍速（拇指自然落在右下，原先下半全归设置导致右侧长按只出设置、没有加速）；
+                // 播放设置只留左下（x ≤ 0.5 且 y > 0.5），左上长按仍是 2 倍速
+                let loc = g.location(in: view)
+                let xFraction = loc.x / max(view?.bounds.width ?? 1, 1)
+                let yFraction = loc.y / max(view?.bounds.height ?? 1, 1)
+                pressOpensMenu = parent.onContextMenu != nil && xFraction <= 0.5 && yFraction > 0.5
                 if pressOpensMenu {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     parent.onContextMenu?()
                 } else {
-                    #if DEBUG
-                    #endif
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     parent.onLongPress(true)
                 }
             case .changed:

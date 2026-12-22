@@ -66,12 +66,15 @@ struct HGPlayerScreen: View {
     @State private var fanExpanded = false
     @State private var fanHighlight: Int?
     @State private var orbDrag = CGSize.zero
+    @State private var orbGrab = CGSize.zero // 起拖时手指已走位移，扣除后 1:1 跟手不跳变
     @State private var orbFinger: CGSize?
     @State private var orbPressing = false
     @State private var orbMoved = false
     @State private var orbWasExpanded = false
     @State private var orbExpandedThisPress = false
     @State private var orbPressTask: Task<Void, Never>?
+    /// 扇形展开后 3 秒无操作自动回收（手指按着/滑动中不计时，松手没触发重新计时）
+    @State private var fanAutoCollapseTask: Task<Void, Never>?
     /// 锁定防误触（播放设置面板里开）：盖一层挡住所有手势，轻点出解锁键
     @State private var touchLocked = false
     @State private var lockHint = false
@@ -340,6 +343,7 @@ struct HGPlayerScreen: View {
             // 推剧详情进来时根视图也会 disappear：那不是离开播放页，播放器 / 转屏状态都留着
             if detailShown { coveredByDetail = true; return }
             if touchLocked { touchLocked = false }
+            fanAutoCollapseTask?.cancel(); fanAutoCollapseTask = nil; fanExpanded = false; fanHighlight = nil
             HGOrientation.setFrozen(false)
             if feed == nil { session.hide() }
             HGOrientation.playerDisappeared()
@@ -351,7 +355,7 @@ struct HGPlayerScreen: View {
         .onChange(of: session.index, initial: true) { _, _ in prefetchLaterSeasons() }
         .overlay {
             if twoFingerHint {
-                HGTwoFingerHint(text: "双指左滑：剧集详情", lines: ["双指右滑：返回", "双击点赞　上半长按 2 倍速", "下半长按：播放设置　左右滑快进快退"])
+                HGTwoFingerHint(text: "双指左滑：剧集详情", lines: ["双指右滑：返回", "双击点赞　右侧长按 2 倍速", "左下长按：播放设置　左右滑快进快退"])
                     .transition(.opacity)
             }
         }
@@ -655,6 +659,7 @@ struct HGPlayerScreen: View {
                         .padding(.bottom, max(safeBottom, 18) + 12)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                         .transition(.opacity)
+                        .allowsHitTesting(false)   // 纯文字不挡手势，左下长按设置能落到视频手势层
                         .accessibilityIdentifier("hg.player.info")
                 }
                 orbLayer(size: geo.size)
@@ -717,6 +722,7 @@ struct HGPlayerScreen: View {
                 fanItemView(i, item, center: center, size: size)
             }
             orbView(size: size).position(center)
+                .transaction { tr in if orbMoved { tr.disablesAnimations = true } } // 移位拖动 1:1 跟手
             if commentTip {
                 commentTipBubble.position(x: min(max(center.x - 90, 140), max(140, size.width - 140)),
                                           y: max(safeTop + 30, center.y - 112))
@@ -757,11 +763,12 @@ struct HGPlayerScreen: View {
         .allowsHitTesting(fanExpanded)
         .scaleEffect(fanExpanded ? (highlighted ? 1.18 : 1) : 0.4)
         .opacity(fanExpanded ? 1 : 0)
-        .position(x: center.x + (fanExpanded ? off.width + pull.width : 0),
-                  y: center.y + (fanExpanded ? off.height + pull.height : 0))
         .animation(.spring(response: 0.38, dampingFraction: 0.72).delay(fanExpanded ? Double(i) * 0.045 : 0),
                    value: fanExpanded)
         .animation(.spring(response: 0.25, dampingFraction: 0.7), value: fanHighlight)
+        // 位置放在动画修饰之后：牵引偏移即时跟手指，不被弹簧插值拖滞后（展开/高亮的缩放仍有动画）
+        .position(x: center.x + (fanExpanded ? off.width + pull.width : 0),
+                  y: center.y + (fanExpanded ? off.height + pull.height : 0))
         .accessibilityIdentifier(item.id)
         .accessibilityLabel(item.label)
     }
@@ -796,15 +803,18 @@ struct HGPlayerScreen: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("操作圆圈，长按展开点赞评论收藏返回，拖动移位")
         .accessibilityIdentifier("hg.player.orb")
-        .accessibilityAction { if fanExpanded { collapseFan() } else { withAnimation(.spring(response: 0.38, dampingFraction: 0.72)) { fanExpanded = true } } }
+        .accessibilityAction { if fanExpanded { collapseFan() } else { withAnimation(.spring(response: 0.38, dampingFraction: 0.72)) { fanExpanded = true }; scheduleFanAutoCollapse() } }
     }
 
-    /// 圆圈手势：短按拖动（>10pt）= 移位并记住；静止长按 0.15s = 扇形展开，
-    /// 展开后滑到一项高亮、松手触发并收回；松手时没滑到项则保持展开，可点选，点圆圈收回。
+    /// 圆圈手势：移动超过 6pt 立即移位跟手（扣除阈值不跳变）并记住；静止长按 0.15s = 扇形展开，
+    /// 展开后滑到一项高亮、松手触发并收回；松手时没滑到项则保持展开，可点选，点圆圈收回，
+    /// 3 秒无操作自动回收（手指按着/滑动中不计时）。
     private func orbGesture(size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { v in
                 if !orbPressing {
+                    // 手指按下（按着/滑动中）不计时，取消自动回收
+                    fanAutoCollapseTask?.cancel(); fanAutoCollapseTask = nil
                     orbPressing = true; orbMoved = false; orbExpandedThisPress = false
                     orbWasExpanded = fanExpanded
                     if !fanExpanded {
@@ -822,11 +832,13 @@ struct HGPlayerScreen: View {
                 orbFinger = v.translation
                 if fanExpanded {
                     updateFanHighlight(v.translation, size: size)
-                } else if hypot(v.translation.width, v.translation.height) > 10 {
-                    // 先拖动了：取消长按展开，这次是移位
+                } else if orbMoved || hypot(v.translation.width, v.translation.height) > 6 {
+                    // 先拖动了：取消长按展开，这次是移位；起拖扣除已走位移，之后 1:1 跟手指
+                    if !orbMoved { orbGrab = v.translation }
                     orbMoved = true
                     orbPressTask?.cancel(); orbPressTask = nil
-                    orbDrag = v.translation
+                    orbDrag = CGSize(width: v.translation.width - orbGrab.width,
+                                     height: v.translation.height - orbGrab.height)
                 }
             }
             .onEnded { v in
@@ -843,7 +855,9 @@ struct HGPlayerScreen: View {
                     }
                     // 刚长按展开、原地松手：保持展开等点选
                 }
-                orbPressing = false; orbMoved = false; orbWasExpanded = false
+                // 松手没触发、仍展开：重新计时，3 秒无操作自动回收
+                if fanExpanded { scheduleFanAutoCollapse() }
+                orbPressing = false; orbMoved = false; orbWasExpanded = false; orbGrab = .zero
                 orbExpandedThisPress = false; orbFinger = nil; fanHighlight = nil
             }
     }
@@ -865,8 +879,20 @@ struct HGPlayerScreen: View {
     }
 
     private func collapseFan() {
+        fanAutoCollapseTask?.cancel(); fanAutoCollapseTask = nil
         withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { fanExpanded = false }
         fanHighlight = nil
+    }
+
+    /// 展开后 3 秒无操作自动回收（带收起动画）；手指按着/滑动中不计时——
+    /// 按下时已取消旧计时，松手没触发才重新调用这里；点选触发走 fanAction 立即收回。
+    private func scheduleFanAutoCollapse() {
+        fanAutoCollapseTask?.cancel()
+        fanAutoCollapseTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, fanExpanded, !orbPressing else { return }
+            collapseFan()
+        }
     }
 
     /// 扇形四项触发后自动收回；评论锁定提示保留（气泡锚在圆圈上方）
