@@ -42,5 +42,7 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>将视频截图保存到相册。</string>
 </dict>
 </plist>
