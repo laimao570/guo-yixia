@@ -6,7 +6,7 @@
 
 <p align="center">原生 SwiftUI 的红果短剧客户端，适配 iPhone Duo 折叠屏、iPad 与普通 iPhone，还能和电视联动。开源免费，非官方。</p>
 
-**guo一下基于 [GuoDuo](https://github.com/81199000/GuoDuo) 修改**（GPL-3.0，LICENSE 与 NOTICE 原样保留），界面改成三布局 + 底部居中胶囊，功能沿用原项目：竖滑追剧、弹幕、环境光、折叠屏半折布局、账号同步、电视遥控、手机和电视互相接着看。
+**guo一下基于 [GuoDuo](https://github.com/81199000/GuoDuo) 修改**（GPL-3.0，LICENSE 与 NOTICE 原样保留），界面改成三布局 + 底部居中胶囊，并加了开屏动画、书架搜索排序、首页随机一部、本地观看小结四项自有本地改动；其余功能沿用原项目：竖滑追剧、弹幕、环境光、折叠屏半折布局、账号同步、电视遥控、手机和电视互相接着看。
 
 > 数据来自红果平台接口（非官方），部分片源来自西饭 / 河马接口。接口未公开，随时可能失效；内容是平台真实数据，不造假。
 
@@ -33,7 +33,7 @@
 
 **折叠屏 / iPad**：桌面半折、书本半折、外屏 / 内屏 / 横竖屏单独调过布局。
 
-**我的 / 设置**：历史 / 收藏 / 点赞 / 预约；设置按 iOS 设置样式分组：外观（跟随系统 / 白天 / 夜晚、首页布局）、播放、存储（缓存管理）、设备、反馈与通知、关于（版本、检查更新、致谢、数据来源、协议）。
+**我的 / 设置**：历史 / 收藏 / 点赞 / 预约（书架可本地搜剧名、按最近看 / 剧名 / 集数排序），「我的」有本地观看小结；设置按 iOS 设置样式分组：外观（跟随系统 / 白天 / 夜晚、首页布局、开屏动画、首页随机一部）、播放、存储（缓存管理）、设备、反馈与通知、关于（版本、检查更新、致谢、数据来源、协议）。
 
 **检查更新与反馈**：检查更新指向本仓库 [laimao570/guo-yixia](https://github.com/laimao570/guo-yixia)（软件源 `docs/source/guo-yixia-github.json` + `docs/releases/` 更新说明）；问题反馈走 [GitHub Issues](https://github.com/laimao570/guo-yixia/issues)。取源核心热更新保留原通道（接口变化时可自动修复，不用等新版本）。
 
@@ -41,7 +41,7 @@
 
 支持 iOS / iPadOS **18.4 及以上**。guo一下没有上架 App Store，安装包是**未签名 IPA**，需要用自己的证书签名安装。
 
-最新版本 **1.0.0** 已发布，在 [Releases](https://github.com/laimao570/guo-yixia/releases) 下载 `guo-yixia-1.0.0-unsigned.ipa`（Release 标题「guo一下 1.0.0」，只保留最新版），或添加软件源后在签名工具里安装 / 更新：
+最新版本 **1.0.2**（1.0.1 已回退删除，跳号避免混淆），在 [Releases](https://github.com/laimao570/guo-yixia/releases) 下载 `guo-yixia-1.0.2-unsigned.ipa`（Release 标题「guo一下 1.0.2」，只保留最新版），或添加软件源后在签名工具里安装 / 更新：
 
 | 软件源 | 地址 |
 | --- | --- |
@@ -62,7 +62,7 @@
 
 ## 构建
 
-需要 Xcode 26 以上、Node.js 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。内部工程名保留 HongGuo / HG 前缀，只改显示名（guo一下）、bundle ID（`com.guoyixia.app`）与版本（1.0.0 起顺序递增）。
+需要 Xcode 26 以上、Node.js 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。内部工程名保留 HongGuo / HG 前缀，只改显示名（guo一下）、bundle ID（`com.guoyixia.app`）与版本（1.0.0 起顺序递增，1.0.1 回退后跳至 1.0.2）。
 
 ```sh
 git clone https://github.com/laimao570/guo-yixia.git && cd guo-yixia
