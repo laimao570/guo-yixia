@@ -592,7 +592,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.guoyixia.app.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maoguo.app.uitests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = HongGuo;
@@ -610,10 +610,10 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(inherited) $(SRCROOT)/Vendor/lvguo";
 				INFOPLIST_FILE = HongGuo/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "guo一下";
+				INFOPLIST_KEY_CFBundleDisplayName = "猫果";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "扫电视上的二维码，连接果多 TV 遥控。";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "guo一下需要访问本地网络，才能找到你家里的电视、安装果多 TV 和用手机遥控。";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "猫果需要访问本地网络，才能找到你家里的电视、安装果多 TV 和用手机遥控。";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -624,7 +624,7 @@
 				"LIBRARY_SEARCH_PATHS[sdk=iphoneos*]" = "$(inherited) $(SRCROOT)/Vendor/lvguo/ios";
 				"LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(inherited) $(SRCROOT)/Vendor/lvguo/sim";
 				OTHER_LDFLAGS = "$(inherited) -Wl,-oso_prefix,$(SRCROOT)/ -llvguo_core -lc++ -framework Security -framework SystemConfiguration";
-				PRODUCT_BUNDLE_IDENTIFIER = com.guoyixia.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maoguo.app;
 				PRODUCT_NAME = HongGuo;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = "HongGuo/LVCore-Bridging.h";
@@ -643,10 +643,10 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(inherited) $(SRCROOT)/Vendor/lvguo";
 				INFOPLIST_FILE = HongGuo/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "guo一下";
+				INFOPLIST_KEY_CFBundleDisplayName = "猫果";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "扫电视上的二维码，连接果多 TV 遥控。";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "guo一下需要访问本地网络，才能找到你家里的电视、安装果多 TV 和用手机遥控。";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "猫果需要访问本地网络，才能找到你家里的电视、安装果多 TV 和用手机遥控。";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -657,7 +657,7 @@
 				"LIBRARY_SEARCH_PATHS[sdk=iphoneos*]" = "$(inherited) $(SRCROOT)/Vendor/lvguo/ios";
 				"LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(inherited) $(SRCROOT)/Vendor/lvguo/sim";
 				OTHER_LDFLAGS = "$(inherited) -Wl,-oso_prefix,$(SRCROOT)/ -llvguo_core -lc++ -framework Security -framework SystemConfiguration";
-				PRODUCT_BUNDLE_IDENTIFIER = com.guoyixia.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maoguo.app;
 				PRODUCT_NAME = HongGuo;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = "HongGuo/LVCore-Bridging.h";
@@ -699,7 +699,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -719,7 +719,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
-				MARKETING_VERSION = 1.0.6;
+				MARKETING_VERSION = 1.0.7;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -743,7 +743,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.guoyixia.app.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maoguo.app.uitests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = HongGuo;
@@ -784,7 +784,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -798,7 +798,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
-				MARKETING_VERSION = 1.0.6;
+				MARKETING_VERSION = 1.0.7;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				OTHER_CFLAGS = "$(inherited) -ffile-prefix-map=$(HOME)=~";
