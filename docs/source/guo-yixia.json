@@ -3,7 +3,7 @@
   "identifier": "com.guoyixia.source",
   "sourceURL": "https://raw.githubusercontent.com/laimao570/guo-yixia/main/docs/source/guo-yixia.json",
   "sourceicon": "https://raw.githubusercontent.com/laimao570/guo-yixia/main/docs/brand/app-icon.png",
-  "message": "guo一下软件源，只保留最新版。安装包来自 GitHub Release（未签名），需要自备证书签名。\n开源免费，基于 GuoDuo 修改（GPL-3.0），数据来自红果平台接口（非官方），仅供个人学习交流。",
+  "message": "guo一下软件源，只保留最新版。安装包来自 GitHub Release（未签名），需要自备证书签名。\n开源免费，基于 GuoDuo 修改（GPL-3.0），数据来自红果平台接口（非官方），仅供个人学习交流。\n1.0.6 待发布，size 为占位值，发布后回填。",
   "payURL": "",
   "unlockURL": "",
   "apps": [
@@ -11,17 +11,17 @@
       "name": "guo一下",
       "bundleIdentifier": "com.guoyixia.app",
       "type": "1",
-      "version": "1.0.5",
-      "versionDate": "2026-12-22T23:41:00+08:00",
-      "versionDescription": "guo一下 1.0.5 · 基于 GuoDuo 修改\n\n优化\n- 拖动跟手性全改：底部布局胶囊移动即拖（不用等长按）、视频圆圈起拖不跳变，两者都 1:1 跟手指无动画滞后，松手吸附回弹自然；点按展开、长按扇形、滑动触发、自动回收不变。\n- 视频圆圈扇形展开后 3 秒无操作自动回收（带收起动画）；手指按着/滑动中不计时，松手没触发重新计时，点选触发立即收回。\n\n修复\n- 视频右侧长按加速恢复：右半屏长按一律 2 倍速（松手恢复、顶部有倍速提示、下滑可锁定），播放设置改到左下长按，左上长按仍是 2 倍速；圆圈长按展开、双击点赞、上下滑切集不变。\n- 布局菜单里 YouTube 不再折行成两行：Netflix / Bilibili / YouTube 三项都单行显示，菜单加宽，勾选不挤压文字。\n\n数据来自红果平台接口（非官方），接口随时可能失效。GPL-3.0 开源，致谢 GuoDuo 原作者。",
+      "version": "1.0.6",
+      "versionDate": "2026-12-23T01:14:00+08:00",
+      "versionDescription": "guo一下 1.0.6 · 基于 GuoDuo 修改\n\n优化\n- 去掉底部布局悬浮按钮右上角的红点（原为当前页提示，容易误认为未读消息）；展开后当前页仍有高亮，其余不变。\n\n（IPA 待发布，size 待回填）\n数据来自红果平台接口（非官方），接口随时可能失效。GPL-3.0 开源，致谢 GuoDuo 原作者。",
       "subtitle": "原生 SwiftUI 红果短剧客户端，三布局首页，适配折叠屏与 iPad",
       "localizedDescription": "guo一下：基于 GuoDuo 修改的红果短剧客户端（非官方），原生 SwiftUI，Netflix / Bilibili / YouTube 三布局首页，适配 iPhone Duo 折叠屏、iPad 与普通 iPhone。数据来自红果平台接口（非官方）。安装包为未签名 IPA，需要用自己的证书签名。仅供个人学习交流。",
       "lock": "0",
-      "downloadURL": "https://github.com/laimao570/guo-yixia/releases/download/v1.0.5/guo-yixia-1.0.5-unsigned.ipa",
+      "downloadURL": "https://github.com/laimao570/guo-yixia/releases/download/v1.0.6/guo-yixia-1.0.6-unsigned.ipa",
       "isLanZouCloud": "0",
       "iconURL": "https://raw.githubusercontent.com/laimao570/guo-yixia/main/docs/brand/app-icon.png",
       "tintColor": "1A6EE0",
-      "size": 5804692
+      "size": 0
     }
   ]
 }
