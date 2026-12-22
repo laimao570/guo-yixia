@@ -959,7 +959,7 @@ struct HGMineSettings: View {
                         .accessibilityIdentifier("hg.settings.nowPlayingCard")
                 }
             } header: { Text("播放") } footer: {
-                Text("手势：上下滑切集，左右滑快进快退，上半部分长按 2 倍速，下半部分长按出播放设置，双击点赞，双指捏合切铺满，双指左滑进剧集详情。右侧圆圈长按展开点赞 / 评论 / 收藏 / 返回，拖动可移位。")
+                Text("手势：上下滑切集，左右滑快进快退，右侧长按 2 倍速（松手恢复），左下长按出播放设置，双击点赞，双指捏合切铺满，双指左滑进剧集详情。右侧圆圈长按展开点赞 / 评论 / 收藏 / 返回，拖动可移位。")
             }
             .listRowBackground(HGTheme.groupedRow)
 
