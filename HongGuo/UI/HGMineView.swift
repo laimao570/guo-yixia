@@ -347,10 +347,10 @@ struct HGMineView: View {
             return "没有找到「\(shelfQuery.trimmingCharacters(in: .whitespaces))」"
         }
         switch shelf {
-        case .history: "还没有观看记录"
-        case .favorites: "还没有收藏"
-        case .likes: "还没有点赞"
-        case .reserve: signedIn ? "还没有预约" : "登录红果账号后显示预约"
+        case .history: return "还没有观看记录"
+        case .favorites: return "还没有收藏"
+        case .likes: return "还没有点赞"
+        case .reserve: return signedIn ? "还没有预约" : "登录红果账号后显示预约"
         }
     }
 
