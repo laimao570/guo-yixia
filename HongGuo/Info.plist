@@ -27,12 +27,6 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_adb._tcp</string>
-		<string>_guoduo._tcp</string>
-		<string>_airplay._tcp</string>
-	</array>
 	<key>UIApplicationShortcutItems</key>
 	<array>
 		<dict>
@@ -42,14 +36,6 @@
 			<string>扫一扫</string>
 			<key>UIApplicationShortcutItemType</key>
 			<string>com.guoyixia.app.scan</string>
-		</dict>
-		<dict>
-			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>appletvremote.gen4</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>连接遥控器</string>
-			<key>UIApplicationShortcutItemType</key>
-			<string>com.guoyixia.app.remote</string>
 		</dict>
 	</array>
 	<key>UIBackgroundModes</key>
