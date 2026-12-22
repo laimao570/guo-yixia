@@ -112,6 +112,8 @@ struct HGSideTabRail: View {
     /// 扫到红果分享链接：打开这部剧
     var detail: HGSeries?
     var scanNote: String?
+    /// 冷启动从长按图标快捷菜单进来：开屏动画自动跳过
+    var shortcutLaunched = false
     func scan() { scanning = true }
     func openRemote(_ scanned: String? = nil) { remote = HGRemoteSheet(scanned: scanned) }
 
@@ -135,6 +137,7 @@ enum HGShortcut {
     static let scan = "com.guoyixia.app.scan"
     static let remote = "com.guoyixia.app.remote"
     @MainActor static func perform(_ type: String) {
+        HGRootRouter.shared.shortcutLaunched = true
         if type == scan { HGRootRouter.shared.scan() }
         else if type == remote { HGRootRouter.shared.openRemote() }
     }
@@ -144,6 +147,7 @@ final class HGSceneDelegate: NSObject, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         // 冷启动从快捷菜单进来：等首页挂好再弹
         if let item = options.shortcutItem {
+            MainActor.assumeIsolated { HGRootRouter.shared.shortcutLaunched = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { HGShortcut.perform(item.type) } }
         }
     }
@@ -244,6 +248,9 @@ struct HGRootView: View {
     @State private var storageDemo = false
     /// 启动检查到的新版本（DouDuo 同款：关掉 / 去更新后这个版本不再自动弹）
     @State private var launchUpdate: HGUpdate?
+    /// 开屏动画（纯 overlay，不挡加载；设置可关，快捷菜单冷启动跳过）
+    @AppStorage(HGSplash.key) private var splashOn = true
+    @State private var showSplash = true
     var body: some View {
         GeometryReader { _ in
             // 主菜单是底部居中自绘胶囊（HGBottomCapsule），系统标签栏整条隐藏；推荐页胶囊也隐藏，靠返回键回首页
@@ -344,6 +351,13 @@ struct HGRootView: View {
                 NavigationStack { HGDetailView(series: s) }.presentationDetents([.large])
             }
             .alert(router.scanNote ?? "", isPresented: Binding(get: { router.scanNote != nil }, set: { if !$0 { router.scanNote = nil } })) { Button("好") {} }
+            .overlay {
+                if splashOn && showSplash && !router.shortcutLaunched {
+                    HGSplashView { showSplash = false }
+                        .zIndex(10)
+                }
+            }
+            .task { if !splashOn { showSplash = false } }
         }
         #if DEBUG
         .onAppear {
