@@ -1,15 +1,15 @@
-# guo一下隐私说明 / Privacy Policy
+# 猫果隐私说明 / Privacy Policy
 
 更新日期：2026-12-21
 
-guo一下基于 GuoDuo 二次开发（GPL-3.0）。数据来自红果平台接口（非官方），部分片源来自西饭 / 河马接口。
+猫果基于 GuoDuo 二次开发（GPL-3.0）。数据来自红果平台接口（非官方），部分片源来自西饭 / 河马接口。
 
 ## 平时不收集任何数据
 
-- 平时 guo一下不收集、不上传、不出售你的任何个人信息、使用记录或设备信息。
+- 平时 猫果不收集、不上传、不出售你的任何个人信息、使用记录或设备信息。
 - App 内没有广告 SDK、统计 SDK 或第三方追踪。
 - 登录的红果账号、观看记录、收藏只保存在你手机本机；看剧、评论等请求从手机直接发给红果。
-- 取源核心热更新：启动时向 guo一下自己仓库检查有没有验签通过的新取源核心，只下载脚本，不上传个人信息。
+- 取源核心热更新：启动时向 猫果自己仓库检查有没有验签通过的新取源核心，只下载脚本，不上传个人信息。
 
 ## 问题反馈走 GitHub Issues（公开）
 
@@ -23,4 +23,4 @@ guo一下基于 GuoDuo 二次开发（GPL-3.0）。数据来自红果平台接�
 
 ---
 
-guo一下 (based on GuoDuo, GPL-3.0) does not collect, store or share personal data in normal use. It has no ads, analytics or tracking SDKs. Your Hongguo account, history and favorites stay on your device; playback and comment requests go directly to Hongguo. The source-core hot update is fetched from the guo-yixia repository with signature verification; no personal data is uploaded. Problem reports go to the project's public GitHub Issues — do not post personal information there.
+猫果 (based on GuoDuo, GPL-3.0) does not collect, store or share personal data in normal use. It has no ads, analytics or tracking SDKs. Your Hongguo account, history and favorites stay on your device; playback and comment requests go directly to Hongguo. The source-core hot update is fetched from the maoguo repository with signature verification; no personal data is uploaded. Problem reports go to the project's public GitHub Issues — do not post personal information there.
