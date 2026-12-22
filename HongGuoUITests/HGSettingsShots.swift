@@ -12,7 +12,7 @@ final class HGSettingsShots: XCTestCase {
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "设置")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 20)); entry.tap()
         XCTAssertTrue(app.segmentedControls["hg.home.layout"].waitForExistence(timeout: 5) || app.otherElements["hg.home.layout"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["Netflix"].exists && app.buttons["Bilibili"].exists && app.buttons["YouTube"].exists, "首页布局没有 Netflix/Bilibili/YouTube")
+        XCTAssertTrue(app.buttons["布局一"].exists && app.buttons["布局二"].exists && app.buttons["布局三"].exists, "首页布局没有 布局一/布局二/布局三")
         sleep(3); app.swipeUp(); sleep(1); shot("settings")
         let cache = app.buttons["hg.settings.cache"]
         XCTAssertTrue(cache.waitForExistence(timeout: 5)); cache.tap()

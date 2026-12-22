@@ -5,9 +5,9 @@ final class HGFlowTests: XCTestCase {
     func testPlayerPhase2() throws {
         let app = XCUIApplication()
         app.launchEnvironment["HG_START_TAB"] = "discover"
-        app.launchArguments += ["-hg.home.layout.v1", "bilibili"]   // 走 Bilibili 布局（双列大卡）
+        app.launchArguments += ["-hg.home.layout.v1", "bilibili"]   // 走 布局二布局（双列大卡）
         app.launch()
-        // Bilibili 布局双列大卡：按卡片标识找
+        // 布局二布局双列大卡：按卡片标识找
         let card = app.descendants(matching: .any).matching(identifier: "hg.card").firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 20), "发现页没有剧集")
         card.tap()

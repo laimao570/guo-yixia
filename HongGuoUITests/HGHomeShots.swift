@@ -1,6 +1,6 @@
 import XCTest
 
-/// Netflix 布局首页：外屏竖 / 横各拍顶部 + 往下滑一屏；数行数、海报、Top 10、标签栏
+/// 布局一布局首页：外屏竖 / 横各拍顶部 + 往下滑一屏；数行数、海报、Top 10、标签栏
 final class HGHomeShots: XCTestCase {
     private func shot(_ n: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = n; a.lifetime = .keepAlways; add(a) }
     func testHome() throws {
