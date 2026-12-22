@@ -35,7 +35,7 @@
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>扫一扫</string>
 			<key>UIApplicationShortcutItemType</key>
-			<string>com.guoyixia.app.scan</string>
+			<string>com.maoguo.app.scan</string>
 		</dict>
 	</array>
 	<key>UIBackgroundModes</key>
