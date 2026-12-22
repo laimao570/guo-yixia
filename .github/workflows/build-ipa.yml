@@ -1,4 +1,4 @@
-# guo一下未签名 IPA 编译（手动触发；本地备好，未经批准不推送、不触发）
+# 猫果未签名 IPA 编译（手动触发；本地备好，未经批准不推送、不触发）
 # 基于 project.yml 只读审查：XcodeGen 生成 HongGuo 工程，core/ 用 Node 打包 JS 核心（preBuildScript 也会在有 node_modules 时打包），
 # Vendor/lvguo 静态库随仓库提供。需要 Xcode 26+（液态玻璃 API）与 iOS 18.4 部署目标。
 name: Build IPA
@@ -9,7 +9,7 @@ on:
       version:
         description: "版本号（IPA 文件名用，须与 project.yml MARKETING_VERSION 一致）"
         required: true
-        default: "1.0.6"
+        default: "1.0.7"
 
 permissions:
   contents: read
@@ -71,7 +71,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          IPA="guo-yixia-${VERSION}-unsigned.ipa"
+          IPA="maoguo-${VERSION}-unsigned.ipa"
           zip -qry "$IPA" Payload
           ls -lh "$IPA"
           shasum -a 256 "$IPA"
@@ -79,6 +79,6 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: guo-yixia-${{ inputs.version }}-unsigned-ipa
-          path: guo-yixia-${{ inputs.version }}-unsigned.ipa
+          name: maoguo-${{ inputs.version }}-unsigned-ipa
+          path: maoguo-${{ inputs.version }}-unsigned.ipa
           if-no-files-found: error
