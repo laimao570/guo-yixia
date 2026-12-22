@@ -22,7 +22,7 @@ import subprocess
 import sys
 import tempfile
 
-REPO_RAW = "https://raw.githubusercontent.com/laimao570/guo-yixia/main"
+REPO_RAW = "https://raw.githubusercontent.com/laimao570/maoguo/main"
 
 
 def sign(private_key: str, payload: str) -> str:
