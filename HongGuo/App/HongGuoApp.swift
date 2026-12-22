@@ -175,7 +175,7 @@ enum HGRootTab: String, CaseIterable, Hashable {
 /// 底部悬浮胶囊（1.0.4）：收起只剩蓝底「布局」键（带当前页小红点，默认右下）；
 /// 点开首页 / 推荐 / 搜索 / 我的向内侧依次弹性弹出（靠右向左、靠左向右防出屏），每键独立玻璃轮廓、当前页高亮，
 /// 选功能切换并收起，点空白收起；展开后再点布局键，上方弹 Netflix / Bilibili / YouTube 三布局菜单，
-/// 选后切首页并收起。长按 0.25 秒后可拖动，松手吸附左右边缘回弹，位置记住。推荐页整条隐藏（挂载处控制）。
+/// 选后切首页并收起。移动超过 6pt 立即拖动跟手（不用等长按），松手吸附左右边缘回弹，位置记住。推荐页整条隐藏（挂载处控制）。
 struct HGBottomCapsule: View {
     @Binding var selection: HGRootTab
     @AppStorage(HGHomeLayout.key) private var layoutRaw = HGHomeLayout.netflix.rawValue
@@ -187,10 +187,10 @@ struct HGBottomCapsule: View {
     @State private var containerSize: CGSize = .zero
     @State private var safeTop: CGFloat = 0
     @State private var safeBottom: CGFloat = 0
-    /// 长按拖动：按下时刻 / 计时令牌（取消旧计时）/ 是否已长按满 0.25 秒进入拖动 / 当前拖动偏移
+    /// 拖动：按下时刻 / 是否已越过移动阈值进入拖动 / 起拖时手指已走的位移（扣除后 1:1 跟手不跳变）/ 当前拖动偏移
     @State private var pressStart: Date?
-    @State private var pressToken = 0
     @State private var dragArmed = false
+    @State private var dragGrab: CGSize = .zero
     @State private var dragOffset: CGSize = .zero
 
     private var layout: HGHomeLayout { HGHomeLayout(rawValue: layoutRaw) ?? .netflix }
@@ -231,6 +231,8 @@ struct HGBottomCapsule: View {
                     layoutKey
                 }
                 .position(center)
+                // 拖动中关掉一切隐式动画，位置 1:1 跟手指，不被展开/收起弹簧拖滞后；松手吸附动画不受影响（pressStart 已清）
+                .transaction { t in if dragArmed, pressStart != nil { t.disablesAnimations = true } }
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .opacity(containerSize == .zero ? 0 : 1) // 容器尺寸测得前不显示，防首帧闪到左上角
@@ -307,15 +309,20 @@ struct HGBottomCapsule: View {
             Image(systemName: l.icon)
                 .font(.system(size: 16, weight: .medium))
                 .frame(width: 22)
+            // 布局名永不折行：单行 + 固定自然宽度 + 最高布局优先级，勾选只占固定宽不挤压文字
             Text(l.title).font(.system(size: 15, weight: layout == l ? .semibold : .medium))
-            Spacer()
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
+            Spacer(minLength: 8)
             if layout == l {
                 Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold))
+                    .frame(width: 16)
             }
         }
         .foregroundStyle(layout == l ? HGTheme.accent : HGTheme.textPrimary)
         .padding(.horizontal, 14)
-        .frame(width: 148, height: 44)
+        .frame(width: 172, height: 44)
         .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .hgGlassPill(22, tint: layout == l ? HGTheme.accent.opacity(0.16) : nil)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -356,40 +363,34 @@ struct HGBottomCapsule: View {
         .zIndex(10)
     }
 
-    /// 点按与拖动区分：按下先计时，0.25 秒内松手算点按；满 0.25 秒进入拖动跟手，松手吸附边缘；
-    /// 计时内先滑动超过 12pt 则这次手势作废（既不点按也不拖动）
+    /// 点按与拖动区分：移动超过 6pt 立即进入拖动（不等长按，起拖扣除阈值位移不跳变，之后 1:1 跟手）；
+    /// 静止短按松手算点按展开/弹菜单；静止长按松手不触发（防误触）
     private var layoutGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .onChanged { v in
-                if pressStart == nil {
-                    pressStart = Date()
-                    pressToken += 1
-                    let token = pressToken
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(250))
-                        guard pressToken == token, pressStart != nil, !dragArmed else { return }
-                        dragArmed = true
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                        if expanded || showLayoutMenu { collapse() }
-                    }
+                if pressStart == nil { pressStart = Date() }
+                if !dragArmed, hypot(v.translation.width, v.translation.height) > 6 {
+                    dragArmed = true
+                    dragGrab = v.translation
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    if expanded || showLayoutMenu { collapse() }
                 }
                 if dragArmed {
-                    dragOffset = clampedOffset(v.translation)
-                } else if hypot(v.translation.width, v.translation.height) > 12 {
-                    pressToken += 1 // 取消长按计时
-                    pressStart = .distantPast // 标记作废：松手不再算点按
+                    dragOffset = clampedOffset(CGSize(width: v.translation.width - dragGrab.width,
+                                                      height: v.translation.height - dragGrab.height))
                 }
             }
             .onEnded { v in
                 let held = pressStart.map { Date().timeIntervalSince($0) } ?? 0
-                pressToken += 1
                 pressStart = nil
                 if dragArmed {
-                    snap()
-                } else if held < 0.25, hypot(v.translation.width, v.translation.height) < 12 {
+                    snap(predicted: CGSize(width: v.predictedEndTranslation.width - dragGrab.width,
+                                           height: v.predictedEndTranslation.height - dragGrab.height))
+                } else if held < 0.35 {
                     handleLayoutTap()
                 }
                 dragArmed = false
+                dragGrab = .zero
             }
     }
 
@@ -404,9 +405,10 @@ struct HGBottomCapsule: View {
                       height: min(max(b.y + t.height, minY), maxY) - b.y)
     }
 
-    /// 松手吸附最近的左右边缘并回弹，纵向位置一并记住
-    private func snap() {
-        let c = center
+    /// 松手吸附左右边缘并回弹（按预测落点选边，甩动方向算数），纵向位置一并记住
+    private func snap(predicted: CGSize) {
+        let b = baseCenter
+        let c = CGPoint(x: b.x + predicted.width, y: center.y)
         let w = max(containerSize.width, 1)
         let h = max(containerSize.height, 1)
         let topY = safeTop + 12 + keyH / 2
