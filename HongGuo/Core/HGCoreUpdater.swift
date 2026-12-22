@@ -16,9 +16,9 @@ import CryptoKit
 import Foundation
 
 enum HGCoreUpdater {
-    static let manifestURL = URL(string: "https://raw.githubusercontent.com/laimao570/guo-yixia/main/core/manifest.json")!
+    static let manifestURL = URL(string: "https://raw.githubusercontent.com/laimao570/maoguo/main/core/manifest.json")!
     /// 发布机私钥对应的公钥（Ed25519，原始 32 字节 base64）。
-    /// 1.0.3 起换成 guo一下自己的密钥对（私钥只存发布机本地，绝不进仓库）；
+    /// 1.0.3 起换成 猫果自己的密钥对（私钥只存发布机本地，绝不进仓库）；
     /// 上游公钥已移除，旧版 App 验不过自有清单会自动忽略、继续用自带核心。
     private static let publicKey = "PRrodBGk7PsN+9tjOSN7PFYw7NqZYohoB2uR8pwncc8="
     private static let versionKey = "hg.core.hot.version"

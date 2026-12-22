@@ -1,5 +1,5 @@
-// 检查有没有新版本，并拉取更新说明。检查更新指向 guo一下自己的仓库 laimao570/guo-yixia（公开，GPL-3.0）：
-// 版本号：读仓库 docs/source/guo-yixia-github.json（软件源，发版时同步，只留最新版）的 apps[0].version。
+// 检查有没有新版本，并拉取更新说明。检查更新指向 猫果自己的仓库 laimao570/maoguo（公开，GPL-3.0）：
+// 版本号：读仓库 docs/source/maoguo-github.json（软件源，发版时同步，只留最新版）的 apps[0].version。
 // 更新说明：读仓库 docs/releases/vX.Y.Z.md，读不到退回软件源里的 versionDescription。
 // 更新方式：打开 GitHub Release 下载未签名 IPA，用自己的证书签名安装；问题反馈走 GitHub Issues。
 // （取源核心热更新仍保留原通道，见 HGCoreUpdater。）
@@ -15,12 +15,12 @@ struct HGUpdate: Equatable, Identifiable {
 }
 
 enum HGUpdateChecker {
-    static let repo = "laimao570/guo-yixia"
+    static let repo = "laimao570/maoguo"
     /// 软件源 / 更新说明的 raw 地址（仓库 main 分支）
-    static let distBase = "https://raw.githubusercontent.com/laimao570/guo-yixia/main"
-    static let updatePage = URL(string: "https://github.com/laimao570/guo-yixia/releases/latest")!
+    static let distBase = "https://raw.githubusercontent.com/laimao570/maoguo/main"
+    static let updatePage = URL(string: "https://github.com/laimao570/maoguo/releases/latest")!
     /// 问题反馈：GitHub Issues
-    static let issuesURL = URL(string: "https://github.com/laimao570/guo-yixia/issues/new")!
+    static let issuesURL = URL(string: "https://github.com/laimao570/maoguo/issues/new")!
     /// 基于 GuoDuo 二次开发：原项目仓库（致谢）
     static let guoduoRepo = "81199000/GuoDuo"
     /// 上游取源核心（GPL-3.0），「关于」里注明出处
@@ -64,7 +64,7 @@ enum HGUpdateChecker {
 
     private static func request(_ url: URL) -> URLRequest {
         var req = URLRequest(url: url, timeoutInterval: 12)
-        req.setValue("guo-yixia-iOS", forHTTPHeaderField: "User-Agent")
+        req.setValue("maoguo-iOS", forHTTPHeaderField: "User-Agent")
         return req
     }
 
@@ -74,7 +74,7 @@ enum HGUpdateChecker {
         // 调试：HG_FAKEUPDATE=1 假装远端有 9.9.9，看弹窗长什么样
         if ProcessInfo.processInfo.environment["HG_FAKEUPDATE"] == "1" {
             return HGUpdate(version: "9.9.9", tag: "v9.9.9", notes: """
-            # guo一下 9.9.9 · 调试用假版本
+            # 猫果 9.9.9 · 调试用假版本
 
             ## 新功能
             - 推荐页按姿态选片：横屏看**横屏片**，竖屏看竖屏片
@@ -85,7 +85,7 @@ enum HGUpdateChecker {
             """)
         }
         #endif
-        guard let url = URL(string: "\(distBase)/docs/source/guo-yixia-github.json") else { throw Failure.network }
+        guard let url = URL(string: "\(distBase)/docs/source/maoguo-github.json") else { throw Failure.network }
         let data: Data
         do {
             let (d, resp) = try await session.data(for: request(url))
