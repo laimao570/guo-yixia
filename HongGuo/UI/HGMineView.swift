@@ -5,8 +5,6 @@ struct HGMineView: View {
     enum Shelf: String, CaseIterable { case history = "历史", favorites = "收藏", likes = "点赞", reserve = "预约" }
     enum Filter: String, CaseIterable { case all = "全部", comic = "漫剧", ten = "看10集以上" }
     @State private var library = HGLibrary.shared
-    @State private var feedbackStore = FCFeedbackStore.shared
-    @ObservedObject private var noticeStore = ODNoticeStore.shared
     @State private var account: HGAccountStatus?
     @State private var info: HGAccountInfo?
     @State private var cloud: [HGCloudHistoryRow] = []
@@ -131,7 +129,7 @@ struct HGMineView: View {
                 quick("预约", sub: signedIn ? "\(reserved.filter { $0.upcoming == true }.count) 部待上线" : "登录后同步") { shelf = .reserve }
                 NavigationLink { DYStorageScreen() } label: { quickLabel("储存", sub: "清理缓存") }.buttonStyle(.plain)
                     .accessibilityIdentifier("hg.mine.storage")
-                quick("设置", sub: noticeStore.unread > 0 ? "有新通知" : feedbackStore.unreadCount > 0 ? "反馈有新进度" : "主题 / 缓存 / 更新") { showSettings = true }
+                quick("设置", sub: "主题 / 缓存 / 更新") { showSettings = true }
                     .accessibilityIdentifier("hg.mine.settings")
             }
             .padding(.horizontal, 16)
@@ -892,8 +890,6 @@ struct HGMineSettings: View {
     @AppStorage(HGCameraCutout.key) private var cameraRing = true
     @AppStorage(HGNowPlaying.key) private var nowPlayingCard = true
     @State private var cacheBytes: Int64?
-    @State private var feedback = FCFeedbackStore.shared
-    @ObservedObject private var notices = ODNoticeStore.shared
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -920,7 +916,7 @@ struct HGMineSettings: View {
                         .accessibilityIdentifier("hg.settings.splash")
                 }
                 HGSettingRow(icon: "dice.fill", tint: HGTheme.settingGray, title: "首页随机一部",
-                             subtitle: "首页小卡，从已加载榜单里随机抽一部") {
+                             subtitle: "首页小卡，从全部剧库里随机抽一部") {
                     Toggle("首页随机一部", isOn: $randomCardOn).labelsHidden().tint(HGTheme.toggleOn)
                         .accessibilityIdentifier("hg.settings.randomCard")
                 }
@@ -995,52 +991,13 @@ struct HGMineSettings: View {
             } header: { Text("存储") }
             .listRowBackground(HGTheme.groupedRow)
 
-            // 乌力 wuli-tv-install：手机经 ADB 把电视版 APK 推到家里的安卓电视
-            Section {
-                NavigationLink { HGTVRemoteView() } label: {
-                    HGSettingRow(icon: "appletvremote.gen4.fill", tint: HGTheme.settingBlue, title: "连接遥控器", subtitle: "扫码 / 局域网连接果多 TV，手机电视互相接着看") { EmptyView() }
-                }
-                .accessibilityIdentifier("hg.mine.tvRemote")
-                NavigationLink { HGTVInstallView() } label: {
-                    HGSettingRow(icon: "tv.fill", tint: HGTheme.settingBlue, title: "安装到电视", subtitle: "局域网找安卓电视，一键装果多 TV") { EmptyView() }
-                }
-                .accessibilityIdentifier("hg.mine.tvInstall")
-            } header: { Text("设备") }
-            .listRowBackground(HGTheme.groupedRow)
 
             Section {
                 Button { openURL(HGUpdateChecker.issuesURL) } label: {
                     HGSettingRow(icon: "exclamationmark.bubble.fill", tint: HGTheme.settingBlue, title: "问题反馈", subtitle: "遇到 Bug 或有建议，去 GitHub Issues 提") { EmptyView() }
                 }
                 .accessibilityIdentifier("hg.settings.feedback")
-                NavigationLink { FCMyFeedbackScreen() } label: {
-                    HGSettingRow(icon: "tray.full.fill", tint: HGTheme.settingBlue, title: "我的反馈",
-                                 subtitle: feedback.unreadCount > 0 ? "有 \(feedback.unreadCount) 条新进度" : nil) {
-                        if feedback.unreadCount > 0 {
-                            Text("\(feedback.unreadCount)").font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(HGTheme.textPrimary)
-                                .frame(minWidth: 20, minHeight: 20).background(HGTheme.accent, in: Capsule())
-                        } else if feedback.records.count > 0 {
-                            Text("\(feedback.records.count)").font(.subheadline.monospacedDigit()).foregroundStyle(HGTheme.textSecondary)
-                        }
-                    }
-                }
-                .accessibilityIdentifier("hg.settings.myFeedback")
-                NavigationLink {
-                    ODNoticesScreen(accent: HGTheme.accent, rowBackground: HGTheme.groupedRow,
-                                    titleColor: HGTheme.textPrimary, subtitleColor: HGTheme.textSecondary)
-                        .scrollContentBackground(.hidden)
-                        .background(HGTheme.groupedBackground)
-                } label: {
-                    HGSettingRow(icon: "bell.badge.fill", tint: HGTheme.settingBlue, title: "通知",
-                                 subtitle: notices.unread > 0 ? "有 \(notices.unread) 条新通知" : "新功能、使用教程") {
-                        if notices.unread > 0 {
-                            Text("\(notices.unread)").font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(.white)
-                                .frame(minWidth: 20, minHeight: 20).background(Color.red, in: Capsule())
-                        }
-                    }
-                }
-                .accessibilityIdentifier("hg.settings.notices")
-            } header: { Text("反馈与通知") }
+            } header: { Text("反馈") }
             .listRowBackground(HGTheme.groupedRow)
 
             HGAboutSection()

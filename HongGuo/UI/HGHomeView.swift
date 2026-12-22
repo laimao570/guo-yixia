@@ -133,9 +133,17 @@ struct HGHomeView: View {
     private var layout: HGHomeLayout { HGHomeLayout(rawValue: layoutRaw) ?? .netflix }
     /// Netflix 大海报轮播当前页
     @State private var heroIndex = 0
-    /// 首页「随机一部」小卡（设置可关；只从已加载榜单抽，不发新请求）
+    /// 首页「随机一部」小卡（设置可关；全库随机：找剧接口随机类型/题材/排序/深页抽，失败回退已加载榜单）
     @AppStorage("hg.home.randomCard") private var randomCardOn = true
     @State private var randomPick: HGSeries?
+    @State private var randomDrawing = false
+    /// 回退提示（网络没抽到时才有）；成功抽到显示来源类型
+    @State private var randomNote: String?
+    /// 找剧筛选器缓存（按类型）：offset=0 时服务端下发题材/排序选项，拿一次反复用，省请求
+    @State private var randomFilters: [String: [HGFindFilter]] = [:]
+    /// 本次启动最近抽过的（避开重复，最多记 20 部）
+    @State private var recentRandomIDs: [String] = []
+    @State private var lastRandomDraw = Date.distantPast
 
     /// 顶栏离屏幕上沿（整页忽略顶部安全区，自己算）。
     /// Duo 展开：照奈飞截图实测（截图短边 900px ≈ 内屏短边 1003pt）——N 标志竖屏 49～94pt、横屏 47～90pt，
@@ -432,24 +440,91 @@ struct HGHomeView: View {
         return Array(best.values.sorted { ($0.updatedAt ?? 0) > ($1.updatedAt ?? 0) }.prefix(20))
     }
 
-    /// 「随机一部」候选池：当前已加载榜单里的真实剧（去重、排除待上线），不发新请求、不造数据
+    /// 「随机一部」回退池：当前已加载榜单里的真实剧（去重、排除待上线），网络抽不到时才用
     private var randomPool: [HGSeries] {
         var seen = Set<String>()
         return model.rows.values.flatMap { $0 }.filter { $0.upcoming != true && seen.insert($0.id).inserted }
     }
 
-    private func drawRandom() {
-        let pool = randomPool
-        guard !pool.isEmpty else { return }
-        var next = pool.randomElement()
-        if pool.count > 1 {
-            while next?.id == randomPick?.id { next = pool.randomElement() }
+    /// 全库随机抽一部：找剧接口（HGAPI.find，每页 18 部）随机类型（真人剧/漫剧/AI剧）
+    /// + 随机题材/排序（服务端下发的筛选器，缓存复用）+ 随机深 offset，抽一页再随机选一部。
+    /// 单次最多 3 个请求：深页空了逐级变浅，最后回退已加载榜单并提示；不造数据。
+    private func drawRandom() async {
+        guard !randomDrawing else { return }
+        // 节流：连点不连发（按钮同时禁用并转圈）
+        guard Date().timeIntervalSince(lastRandomDraw) > 0.8 else { return }
+        lastRandomDraw = Date()
+        randomDrawing = true
+        defer { randomDrawing = false }
+
+        let genres: [(id: String, name: String, weight: Int)] = [
+            ("short_play", "真人剧", 5), ("comic_series", "漫剧", 3), ("ai_series", "AI剧", 2),
+        ]
+        var roll = Int.random(in: 0..<genres.reduce(0) { $0 + $1.weight })
+        var genre = genres[0]
+        for g in genres { if roll < g.weight { genre = g; break }; roll -= g.weight }
+
+        var requests = 0
+        // 筛选器没缓存：先拉第 1 页拿题材/排序选项（这一页本身也留作兜底候选）
+        var firstPage: [HGSeries] = []
+        if randomFilters[genre.id] == nil, requests < 3 {
+            requests += 1
+            if let r = try? await HGAPI.find(["genre": genre.id, "sort": "hot_score"], offset: 0, session: "") {
+                if let f = r.filters, !f.isEmpty { randomFilters[genre.id] = f }
+                firstPage = r.results
+            }
         }
-        withAnimation(.snappy) { randomPick = next }
+        let filters = randomFilters[genre.id] ?? []
+        func options(_ type: String) -> [HGFindOption] { filters.first { $0.type == type }?.items ?? [] }
+
+        // 随机组合：排序必选（服务端选项，没有就热度）；题材 7 成概率带上，缩小到某一类里深翻
+        var select: [String: String] = ["genre": genre.id,
+                                        "sort": options("sort").randomElement()?.id ?? "hot_score"]
+        if Int.random(in: 0..<10) < 7, let theme = options("category_dim_theme").randomElement() {
+            select["category_dim_theme"] = theme.id
+        }
+        // 随机深页：指数分布，中位约第 31 页（offset≈560），最深约第 200 页（offset≈3600）
+        let deepPage = min(200, Int(-log(1 - Double.random(in: 0..<0.999)) * 45))
+        var offsets: [Int] = []
+        for o in [deepPage * 18, max(0, deepPage / 4) * 18, 0] where !offsets.contains(o) { offsets.append(o) }
+        for offset in offsets where requests < 3 {
+            if offset == 0, !firstPage.isEmpty, select["category_dim_theme"] == nil { break }
+            requests += 1
+            guard let r = try? await HGAPI.find(select, offset: offset, session: "") else { continue }
+            if let f = r.filters, !f.isEmpty { randomFilters[genre.id] = f }
+            if let pick = pickRandom(from: r.results) {
+                commitRandom(pick, note: "全库随机 · \(genre.name)")
+                return
+            }
+        }
+        if let pick = pickRandom(from: firstPage) {
+            commitRandom(pick, note: "全库随机 · \(genre.name)")
+            return
+        }
+        // 网络没抽到：回退已加载榜单，并明说
+        if let pick = pickRandom(from: randomPool) {
+            commitRandom(pick, note: "网络没抽到，先从首页榜单抽了一部")
+        } else {
+            randomNote = "没抽到，检查网络后再试"
+        }
     }
 
-    /// 首页「随机一部」小卡：点抽一部打开详情，「换一部」再抽；没加载到数据时禁用并提示下拉刷新。
-    /// 单独回退：删本卡与 drawRandom/randomPool 及 body 里一行即可。
+    /// 一页里随机选：排除待上线、当前这部和最近抽过的；全被排除就放宽到只排除当前
+    private func pickRandom(from list: [HGSeries]) -> HGSeries? {
+        let usable = list.filter { $0.upcoming != true }
+        let fresh = usable.filter { $0.id != randomPick?.id && !recentRandomIDs.contains($0.id) }
+        return (fresh.isEmpty ? usable.filter { $0.id != randomPick?.id } : fresh).randomElement()
+            ?? usable.randomElement()
+    }
+
+    private func commitRandom(_ pick: HGSeries, note: String) {
+        recentRandomIDs.append(pick.id)
+        if recentRandomIDs.count > 20 { recentRandomIDs.removeFirst(recentRandomIDs.count - 20) }
+        withAnimation(.snappy) { randomPick = pick; randomNote = note }
+    }
+
+    /// 首页「随机一部」小卡：全库随机抽，点开详情，「换一部」重新随机；抽取中转圈禁用。
+    /// 单独回退：删本卡与 drawRandom/pickRandom/commitRandom/randomPool 及 body 里一行即可。
     private var randomCard: some View {
         HStack(spacing: 12) {
             if let pick = randomPick {
@@ -457,7 +532,7 @@ struct HGHomeView: View {
                     HStack(spacing: 12) {
                         HGCover(url: pick.coverURL).frame(width: 40)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("随机一部").font(.caption).foregroundStyle(HGTheme.textSecondary)
+                            Text(randomNote ?? "随机一部").font(.caption).foregroundStyle(HGTheme.textSecondary).lineLimit(1)
                             Text(pick.series_title).font(.subheadline.weight(.semibold))
                                 .foregroundStyle(HGTheme.textPrimary).lineLimit(1)
                             if let n = pick.episode_count { Text("共\(n)集").font(.caption2).foregroundStyle(HGTheme.textTertiary) }
@@ -468,29 +543,34 @@ struct HGHomeView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("hg.home.random.open")
-                Button { drawRandom() } label: {
-                    Label("换一部", systemImage: "arrow.triangle.2.circlepath")
-                        .font(.caption.weight(.semibold)).foregroundStyle(HGTheme.accent)
-                        .padding(.horizontal, 12).frame(height: 32)
-                        .background(HGTheme.accent.opacity(0.14), in: Capsule())
+                Button { Task { await drawRandom() } } label: {
+                    if randomDrawing { ProgressView().controlSize(.small) }
+                    else { Label("换一部", systemImage: "arrow.triangle.2.circlepath") }
                 }
+                .font(.caption.weight(.semibold)).foregroundStyle(HGTheme.accent)
+                .padding(.horizontal, 12).frame(height: 32)
+                .background(HGTheme.accent.opacity(0.14), in: Capsule())
                 .buttonStyle(.plain)
+                .disabled(randomDrawing)
                 .accessibilityIdentifier("hg.home.random.again")
             } else {
                 Image(systemName: "dice.fill").font(.title3).foregroundStyle(HGTheme.accent)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("不知道看什么？").font(.subheadline.weight(.semibold)).foregroundStyle(HGTheme.textPrimary)
-                    Text(randomPool.isEmpty ? "榜单还没加载出来，下拉刷新后再抽" : "从首页榜单里随机抽一部")
+                    Text(randomNote ?? "从全部剧库里随机抽一部")
                         .font(.caption).foregroundStyle(HGTheme.textSecondary)
                 }
                 Spacer(minLength: 0)
-                Button { drawRandom() } label: {
-                    Text("随机一部").font(.caption.weight(.semibold)).foregroundStyle(.white)
-                        .padding(.horizontal, 14).frame(height: 32)
-                        .background(randomPool.isEmpty ? HGTheme.textTertiary : HGTheme.accent, in: Capsule())
+                Button { Task { await drawRandom() } } label: {
+                    Group {
+                        if randomDrawing { ProgressView().controlSize(.small).tint(.white) }
+                        else { Text("随机一部").font(.caption.weight(.semibold)).foregroundStyle(.white) }
+                    }
+                    .padding(.horizontal, 14).frame(height: 32)
+                    .background(HGTheme.accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .disabled(randomPool.isEmpty)
+                .disabled(randomDrawing)
                 .accessibilityIdentifier("hg.home.random.draw")
             }
         }
@@ -608,7 +688,7 @@ struct HGHomeView: View {
     }
 
     private func refresh() async {
-        randomPick = nil
+        randomPick = nil; randomNote = nil
         model.rows = [:]
         await loadHero()
         await loadAccountShelves()

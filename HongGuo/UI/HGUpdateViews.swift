@@ -165,7 +165,7 @@ struct HGAboutScreen: View {
     private struct Credit: Identifiable { let name: String; let repo: String; let license: String; let use: String; var id: String { repo } }
     private let credits: [Credit] = [
         Credit(name: "GuoDuo", repo: HGUpdateChecker.guoduoRepo, license: "GPL-3.0",
-               use: "guo一下基于 GuoDuo 修改：界面、播放、取源与电视联动均源自该项目"),
+               use: "guo一下基于 GuoDuo 修改：界面、播放与取源均源自该项目"),
         Credit(name: "hongguo-drama", repo: HGUpdateChecker.upstreamRepo, license: "GPL-3.0",
                use: "取源核心：签名、取片源、解密、搜索、分类、弹幕（core/upstream 原样搬运）"),
         Credit(name: "绿果TV", repo: "Amor5207/lvguo-tv", license: "GPL-3.0",
