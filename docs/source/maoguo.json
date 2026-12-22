@@ -12,8 +12,8 @@
       "bundleIdentifier": "com.maoguo.app",
       "type": "1",
       "version": "1.0.8",
-      "versionDate": "2026-12-23T02:35:05+08:00",
-      "versionDescription": "## 优化\n- 去掉原作者的提示：首次进视频双指手势动画提示、触控板手势提示卡、弹幕状态提示文字、评论锁定气泡。\n- 我们自己的功能提示保留：倍速提示、操作反馈、亮度音量提示、更新弹窗、开屏动画等不变。\n\n未签名 IPA（build 9），iOS 18.4 起，需要自备证书签名。数据来自红果平台接口（非官方），接口随时可能失效。GPL-3.0 开源，基于 GuoDuo 二次开发。",
+      "versionDate": "2026-12-23T04:14:52+08:00",
+      "versionDescription": "## 优化\n- 去掉原作者的提示：首次进视频双指手势动画提示、触控板手势提示卡、弹幕状态提示文字、评论锁定气泡。\n- 我们自己的功能提示保留：倍速提示、操作反馈、亮度音量提示、更新弹窗、开屏动画等不变。\n- 开屏动画与猫抖统一：蓝色底、图标与标题入场节奏一致，可点按跳过。\n\n未签名 IPA（build 9，5,746,447 字节，SHA256 cbf356d647139172ae846c050057f9f4050028d1c771df0019da93ada6b0e5dc），iOS 18.4 起，需要自备证书签名。数据来自红果平台接口（非官方），接口随时可能失效。GPL-3.0 开源，基于 GuoDuo 二次开发。",
       "subtitle": "原生 SwiftUI 红果短剧客户端，三布局首页，适配折叠屏与 iPad",
       "localizedDescription": "猫果：基于 GuoDuo 二次开发的红果短剧客户端（非官方），原生 SwiftUI，布局一 / 布局二 / 布局三首页，适配 iPhone Duo 折叠屏、iPad 与普通 iPhone。数据来自红果平台接口（非官方）。安装包为未签名 IPA，需要用自己的证书签名。仅供个人学习交流。",
       "lock": "0",
@@ -21,7 +21,7 @@
       "isLanZouCloud": "0",
       "iconURL": "https://raw.githubusercontent.com/laimao570/maoguo/main/docs/brand/app-icon.png",
       "tintColor": "1A6EE0",
-      "size": 0
+      "size": 5746447
     }
   ]
 }
