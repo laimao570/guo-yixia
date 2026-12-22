@@ -3,7 +3,7 @@
   "identifier": "com.guoyixia.source.github",
   "sourceURL": "https://raw.githubusercontent.com/laimao570/guo-yixia/main/docs/source/guo-yixia-github.json",
   "sourceicon": "https://raw.githubusercontent.com/laimao570/guo-yixia/main/docs/brand/app-icon.png",
-  "message": "guo一下软件源，只保留最新版。安装包来自 GitHub Release（未签名），需要自备证书签名。\n开源免费，基于 GuoDuo 修改（GPL-3.0），数据来自红果平台接口（非官方），仅供个人学习交流。",
+  "message": "guo一下软件源，只保留最新版。安装包来自 GitHub Release（未签名），需要自备证书签名。\n开源免费，基于 GuoDuo 修改（GPL-3.0），数据来自红果平台接口（非官方），仅供个人学习交流。\n1.0.4 待发布，size 为占位值，发布后回填。",
   "payURL": "",
   "unlockURL": "",
   "apps": [
@@ -11,17 +11,17 @@
       "name": "guo一下",
       "bundleIdentifier": "com.guoyixia.app",
       "type": "1",
-      "version": "1.0.3",
-      "versionDate": "2026-12-22T21:40:00+08:00",
-      "versionDescription": "guo一下 1.0.3 · 基于 GuoDuo 修改\n\n修复\n- 清理上游残留：移除统一通知弹窗与设置「通知」入口；删除关于页其他应用推广；删除原作者反馈服务，问题反馈走 GitHub Issues。\n- 取源核心热更新保留并正式启用：改指自己仓库并发布首份清单，验签换成自己的密钥对。\n- 电视联动暂时取消：移除连接遥控器、安装到电视、投到电视等入口，代码保留后续可恢复。\n\n优化\n- 首页「随机一部」改成全库随机：经找剧接口随机类型、题材与深页抽取，换一部避开最近抽过的，抽不到回退首页榜单。\n\n数据来自红果平台接口（非官方），接口随时可能失效。GPL-3.0 开源，致谢 GuoDuo 原作者。",
+      "version": "1.0.4",
+      "versionDate": "2026-12-22T22:30:00+08:00",
+      "versionDescription": "guo一下 1.0.4 · 基于 GuoDuo 修改\n\n新增\n- 底部布局胶囊：收起只剩蓝底布局键，点开首页/推荐/搜索/我的向左依次弹性弹出，长按拖动换位置、松手吸附边缘并记住。\n- 视频圆圈功能区：封面圆 + 彩虹呼吸灯进度环，长按半包围展开点赞/评论/收藏/返回，滑到松手触发。\n\n优化\n- 长按视频下半部分出播放设置（选集/清晰度/倍速/弹幕/画面/环境光/截图/锁定），上半部分长按仍 2 倍速。\n\n修复\n- 去掉底部进度条、沉浸式与三点设置按钮，进度只看圆圈外环。\n\n（IPA 待发布，size 待回填）\n数据来自红果平台接口（非官方），接口随时可能失效。GPL-3.0 开源，致谢 GuoDuo 原作者。",
       "subtitle": "原生 SwiftUI 红果短剧客户端，三布局首页，适配折叠屏与 iPad",
       "localizedDescription": "guo一下：基于 GuoDuo 修改的红果短剧客户端（非官方），原生 SwiftUI，Netflix / Bilibili / YouTube 三布局首页，适配 iPhone Duo 折叠屏、iPad 与普通 iPhone。数据来自红果平台接口（非官方）。安装包为未签名 IPA，需要用自己的证书签名。仅供个人学习交流。",
       "lock": "0",
-      "downloadURL": "https://github.com/laimao570/guo-yixia/releases/download/v1.0.3/guo-yixia-1.0.3-unsigned.ipa",
+      "downloadURL": "https://github.com/laimao570/guo-yixia/releases/download/v1.0.4/guo-yixia-1.0.4-unsigned.ipa",
       "isLanZouCloud": "0",
       "iconURL": "https://raw.githubusercontent.com/laimao570/guo-yixia/main/docs/brand/app-icon.png",
       "tintColor": "1A6EE0",
-      "size": 5800865
+      "size": 0
     }
   ]
 }
