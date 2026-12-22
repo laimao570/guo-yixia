@@ -2,21 +2,21 @@ import SwiftUI
 import CoreImage
 import UIKit
 
-// guo一下首页：顶部「logo + guo一下」+ 右侧搜索圆键 + 真实分区行（全部 / 真人剧 / 漫剧 / AI剧 / 系列剧 / 西饭 / 河马），
+// 猫果首页：顶部「logo + 猫果」+ 右侧搜索圆键 + 真实分区行（全部 / 真人剧 / 漫剧 / AI剧 / 系列剧 / 西饭 / 河马），
 // 滚动后顶栏垫磨砂；三布局共用同一份分区与榜单数据，只换排版（底部胶囊「布局」键或「我的 → 设置 → 首页布局」切换）：
-// Netflix（默认）大海报轮播 + 一行一类左右滑；Bilibili 双列网格大卡；YouTube 大卡纵列。
+// 布局一（默认）大海报轮播 + 一行一类左右滑；布局二双列网格大卡；布局三大卡纵列。
 // 数据来自红果平台接口（非官方），滑到哪行才拉哪行；颜色跟随系统统一全浅或全深。
 
-/// 首页布局（冷启动默认 Netflix；底部胶囊与设置共用同一状态）
+/// 首页布局（冷启动默认布局一；底部胶囊与设置共用同一状态）
 enum HGHomeLayout: String, CaseIterable, Identifiable {
     case netflix, bilibili, youtube
     static let key = "hg.home.layout.v1"
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .netflix: "Netflix"
-        case .bilibili: "Bilibili"
-        case .youtube: "YouTube"
+        case .netflix: "布局一"
+        case .bilibili: "布局二"
+        case .youtube: "布局三"
         }
     }
     var icon: String {
@@ -28,9 +28,9 @@ enum HGHomeLayout: String, CaseIterable, Identifiable {
     }
     var note: String {
         switch self {
-        case .netflix: "Netflix：大海报轮播 + 一行一个榜单，横着滑。"
-        case .bilibili: "Bilibili：双列网格海报卡，封面 + 剧名 + 热度。"
-        case .youtube: "YouTube：大卡纵列，16:9 封面 + 标题 + 信息行。"
+        case .netflix: "布局一：大海报轮播 + 一行一个榜单，横着滑。"
+        case .bilibili: "布局二：双列网格海报卡，封面 + 剧名 + 热度。"
+        case .youtube: "布局三：大卡纵列，16:9 封面 + 标题 + 信息行。"
         }
     }
 }
@@ -131,7 +131,7 @@ struct HGHomeView: View {
     /// 首页布局（与底部胶囊「布局」键、设置「首页布局」同步同一状态）
     @AppStorage(HGHomeLayout.key) private var layoutRaw = HGHomeLayout.netflix.rawValue
     private var layout: HGHomeLayout { HGHomeLayout(rawValue: layoutRaw) ?? .netflix }
-    /// Netflix 大海报轮播当前页
+    /// 布局一 大海报轮播当前页
     @State private var heroIndex = 0
     /// 首页「随机一部」小卡（设置可关；全库随机：找剧接口随机类型/题材/排序/深页抽，失败回退已加载榜单）
     @AppStorage("hg.home.randomCard") private var randomCardOn = true
@@ -244,7 +244,7 @@ struct HGHomeView: View {
             HStack(spacing: 10) {
                 Image("AppLogo").resizable().scaledToFit().frame(height: 30)
                     .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                Text(zoneName ?? "guo一下").font(.system(size: 28, weight: .bold)).foregroundStyle(HGTheme.textPrimary)
+                Text(zoneName ?? "猫果").font(.system(size: 28, weight: .bold)).foregroundStyle(HGTheme.textPrimary)
                 Spacer(minLength: 8)
                 // 右侧搜索圆键：清透玻璃独立轮廓，点了去搜索页（功能不变）
                 Button { HGRootRouter.shared.go(.search) } label: {
@@ -376,7 +376,7 @@ struct HGHomeView: View {
             ?? HGRankScreen.defaultBoard(zone)
     }
 
-    /// Netflix 大海报轮播：取当前分区榜单前 6 部左右滑，底色随当前海报主色；播放 / 追剧 / 点开详情功能不变
+    /// 布局一 大海报轮播：取当前分区榜单前 6 部左右滑，底色随当前海报主色；播放 / 追剧 / 点开详情功能不变
     @ViewBuilder private func hero(width: CGFloat, wide: Bool) -> some View {
         let key = "\(zone.isEmpty ? "all" : zone)|\(heroBoard)"
         let items = Array((model.rows[key] ?? []).prefix(6))
@@ -814,7 +814,7 @@ struct HGHomeRowView: View {
 
 }
 
-/// Bilibili 布局一行：同数据双列网格（宽屏自适应更多列），复用大卡（封面 + 剧名 + 热度 / 标签）
+/// 布局二一行：同数据双列网格（宽屏自适应更多列），复用大卡（封面 + 剧名 + 热度 / 标签）
 struct HGHomeGridRowView: View {
     let row: HGHomeRow
     let model: HGHomeModel
@@ -848,7 +848,7 @@ struct HGHomeGridRowView: View {
     }
 }
 
-/// YouTube 布局一行：同数据大卡纵列（16:9 封面 + 标题 + 信息行）
+/// 布局三一行：同数据大卡纵列（16:9 封面 + 标题 + 信息行）
 struct HGHomeListRowView: View {
     let row: HGHomeRow
     let model: HGHomeModel
@@ -863,7 +863,7 @@ struct HGHomeListRowView: View {
                     HGHomeSectionHeader(title: row.title, id: row.board, all: row.allScreen)
                     if let items {
                         ForEach(items) { s in
-                            NavigationLink(value: s) { HGYouTubeCard(series: s) }
+                            NavigationLink(value: s) { HGLayoutThreeCard(series: s) }
                                 .buttonStyle(.plain)
                         }
                         .padding(.horizontal, 16)
@@ -880,8 +880,8 @@ struct HGHomeListRowView: View {
     }
 }
 
-/// YouTube 大卡：16:9 封面（竖海报铺满裁切）+ 剧名 + 集数 / 热度 / 标签信息行；标题不被遮挡
-struct HGYouTubeCard: View {
+/// 布局三大卡：16:9 封面（竖海报铺满裁切）+ 剧名 + 集数 / 热度 / 标签信息行；标题不被遮挡
+struct HGLayoutThreeCard: View {
     let series: HGSeries
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

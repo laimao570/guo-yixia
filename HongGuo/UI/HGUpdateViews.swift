@@ -144,7 +144,7 @@ struct HGAboutSection: View {
     var body: some View {
         Section {
             NavigationLink { HGAboutScreen() } label: {
-                HGSettingRow(icon: "info.circle.fill", tint: HGTheme.settingGray, title: "关于guo一下") {
+                HGSettingRow(icon: "info.circle.fill", tint: HGTheme.settingGray, title: "关于猫果") {
                     Text("v\(HGUpdateChecker.currentVersion)").font(.subheadline.monospacedDigit()).foregroundStyle(HGTheme.textSecondary)
                 }
             }
@@ -165,7 +165,7 @@ struct HGAboutScreen: View {
     private struct Credit: Identifiable { let name: String; let repo: String; let license: String; let use: String; var id: String { repo } }
     private let credits: [Credit] = [
         Credit(name: "GuoDuo", repo: HGUpdateChecker.guoduoRepo, license: "GPL-3.0",
-               use: "guo一下基于 GuoDuo 二次开发：界面、播放与取源均源自该项目"),
+               use: "猫果基于 GuoDuo 二次开发：界面、播放与取源均源自该项目"),
         Credit(name: "hongguo-drama", repo: HGUpdateChecker.upstreamRepo, license: "GPL-3.0",
                use: "借鉴 hongguo-drama 二次开发（取源核心）：签名、取片源、解密、搜索、分类、弹幕（core/upstream 原样搬运）"),
         Credit(name: "绿果TV", repo: "Amor5207/lvguo-tv", license: "GPL-3.0",
@@ -181,7 +181,7 @@ struct HGAboutScreen: View {
                     Image("AppLogo").resizable().scaledToFill()
                         .frame(width: 72, height: 72)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    Text("guo一下").font(.title2.weight(.bold)).foregroundStyle(HGTheme.textPrimary)
+                    Text("猫果").font(.title2.weight(.bold)).foregroundStyle(HGTheme.textPrimary)
                     Text("版本 \(HGUpdateChecker.currentVersion)（\(HGUpdateChecker.currentBuild)）")
                         .font(.footnote.monospacedDigit()).foregroundStyle(HGTheme.textSecondary)
                         .accessibilityIdentifier("hg.about.version")
@@ -191,7 +191,7 @@ struct HGAboutScreen: View {
             }
 
             Section {
-                Text("guo一下基于 GuoDuo 二次开发，感谢原作者与上游贡献者。")
+                Text("猫果基于 GuoDuo 二次开发，感谢原作者与上游贡献者。")
                     .font(.footnote).foregroundStyle(HGTheme.textSecondary)
             } header: { Text("致谢") }
             .listRowBackground(HGTheme.groupedRow)
@@ -214,7 +214,7 @@ struct HGAboutScreen: View {
                 }
                 .accessibilityIdentifier("hg.about.releases")
                 Button { openURL(HGUpdateChecker.repoURL) } label: {
-                    HGSettingRow(icon: "chevron.left.forwardslash.chevron.right", tint: HGTheme.settingGray, title: "guo一下开源仓库",
+                    HGSettingRow(icon: "chevron.left.forwardslash.chevron.right", tint: HGTheme.settingGray, title: "猫果开源仓库",
                                  subtitle: HGUpdateChecker.repo) { link }
                 }
                 .accessibilityIdentifier("hg.about.repo")
@@ -252,7 +252,7 @@ struct HGAboutScreen: View {
             .listRowBackground(HGTheme.groupedRow)
 
             Section {
-                Text("guo一下以 GPL-3.0 协议开源，LICENSE 与 NOTICE 原样保留；衍生作品同样必须以 GPL-3.0 开源。")
+                Text("猫果以 GPL-3.0 协议开源，LICENSE 与 NOTICE 原样保留；衍生作品同样必须以 GPL-3.0 开源。")
                     .font(.footnote).foregroundStyle(HGTheme.textSecondary)
             } header: { Text("协议") }
             .listRowBackground(HGTheme.groupedRow)

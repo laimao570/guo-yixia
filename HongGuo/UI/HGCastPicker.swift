@@ -31,7 +31,7 @@ struct HGCastPicker: View {
                     Text("没找到电视。确认手机和电视连的是同一个 Wi-Fi，电视已开机。").font(.footnote).foregroundStyle(HGTheme.textSecondary)
                 }
             } header: { Text("同一 Wi-Fi 下的电视") } footer: {
-                Text("电视会自己从手机上拉这一集来放，投屏期间别关 guo一下。")
+                Text("电视会自己从手机上拉这一集来放，投屏期间别关 猫果。")
             }
             Section("找不到？输入电视的 IP") {
                 HStack {

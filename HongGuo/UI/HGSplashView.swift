@@ -5,7 +5,7 @@ enum HGSplash {
     static let key = "hg.splash.on"
 }
 
-/// 开屏动画：蓝底、图标居中轻晃一次、「guo一下 / 刷短剧也有很多种方式」居中，约 1 秒淡出。
+/// 开屏动画：蓝底、图标居中轻晃一次、「猫果 / 刷短剧也有很多种方式」居中，约 1 秒淡出。
 /// 纯 overlay 盖在已启动的首页上，不挡数据加载；点按任意处立即跳过。
 /// 单独回退：删本文件 + HGRootView 里 overlay 一段即可，其余功能不受影响。
 struct HGSplashView: View {
@@ -27,7 +27,7 @@ struct HGSplashView: View {
                     .rotationEffect(.degrees(angle))
                     .scaleEffect(scale)
                 VStack(spacing: 6) {
-                    Text("guo一下")
+                    Text("猫果")
                         .font(.system(size: 34, weight: .bold))
                         .foregroundStyle(.white)
                     Text("刷短剧也有很多种方式")
