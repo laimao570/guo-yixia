@@ -3,7 +3,7 @@
   "identifier": "com.guoyixia.source.github",
   "sourceURL": "https://raw.githubusercontent.com/laimao570/guo-yixia/main/docs/source/guo-yixia-github.json",
   "sourceicon": "https://raw.githubusercontent.com/laimao570/guo-yixia/main/docs/brand/app-icon.png",
-  "message": "guo一下软件源，只保留最新版。安装包来自 GitHub Release（未签名），需要自备证书签名。\n开源免费，基于 GuoDuo 修改（GPL-3.0），数据来自红果平台接口（非官方），仅供个人学习交流。\n注：1.0.1 待发布，size 为占位值，发布时更新为 IPA 实际大小。",
+  "message": "guo一下软件源，只保留最新版。安装包来自 GitHub Release（未签名），需要自备证书签名。\n开源免费，基于 GuoDuo 修改（GPL-3.0），数据来自红果平台接口（非官方），仅供个人学习交流。",
   "payURL": "",
   "unlockURL": "",
   "apps": [
