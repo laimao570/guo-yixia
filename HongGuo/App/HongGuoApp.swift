@@ -28,7 +28,7 @@ struct HongGuoApp: App {
         if let a = ProcessInfo.processInfo.environment["HG_APPEARANCE"] { UserDefaults.standard.set(a, forKey: HGAppearance.key) }
         #endif
         _ = HGCore.shared // 提前加载 JS 核心，首屏请求不再等启动
-        HGCore.startHotUpdate() // 取源核心热更新：dl.oneduo.app 有验签通过的新 hgcore.js 就换上，不用发新版
+        HGCore.startHotUpdate() // 取源核心热更新：自己仓库 core/ 有验签通过的新 hgcore.js 就换上，不用发新版
         // DouDuo 同款：启动后台清掉系统留下的半截下载（滑走时被取消的 CFNetworkDownload_*.tmp）
         DYStorageFiles.cleanLeftoversAtLaunch()
         // 离线下载功能已下线：清掉老版本留下的离线视频和下载记录
@@ -107,39 +107,30 @@ struct HGSideTabRail: View {
 
     /// 扫一扫（「我的」右上 / 长按 App 图标）：全屏扫码，扫完按内容分流
     var scanning = false
-    /// 连接遥控器页（带扫到的内容 = 登录码 / 遥控地址）
-    var remote: HGRemoteSheet?
     /// 扫到红果分享链接：打开这部剧
     var detail: HGSeries?
     var scanNote: String?
     /// 冷启动从长按图标快捷菜单进来：开屏动画自动跳过
     var shortcutLaunched = false
     func scan() { scanning = true }
-    func openRemote(_ scanned: String? = nil) { remote = HGRemoteSheet(scanned: scanned) }
-
-    /// 扫到的内容：红果登录码 / 果多 TV 遥控地址 → 连接遥控器页；红果分享链接 → 打开剧；其它提示
+    /// 扫到的内容：红果分享链接 → 打开剧；其它提示（电视联动暂时取消，遥控/登录码不再分流）
     func handle(_ text: String) async {
-        if await HGAPI.isLoginQR(text) || hgParseRemoteAddress(text) != nil { openRemote(text); return }
         if text.contains("http") || text.contains("hongguo") || text.contains("红果") {
             if let id = try? await HGAPI.resolveShare(text), let d = try? await HGAPI.detail(id) {
                 detail = HGSeries(series_id: d.series_id, series_title: d.series_title, cover: d.cover, episode_count: d.episodes.count, description: d.description)
                 return
             }
         }
-        scanNote = "认不出这个二维码。能扫：电视上的遥控码 / 登录码、红果分享链接"
+        scanNote = "认不出这个二维码。能扫：红果分享链接"
     }
 }
 
-struct HGRemoteSheet: Identifiable { let id = UUID(); let scanned: String? }
-
-/// 长按 App 图标的快捷菜单：扫一扫 / 连接遥控器（Info.plist UIApplicationShortcutItems）
+/// 长按 App 图标的快捷菜单：扫一扫（Info.plist UIApplicationShortcutItems；电视联动暂时取消，无遥控项）
 enum HGShortcut {
     static let scan = "com.guoyixia.app.scan"
-    static let remote = "com.guoyixia.app.remote"
     @MainActor static func perform(_ type: String) {
         HGRootRouter.shared.shortcutLaunched = true
         if type == scan { HGRootRouter.shared.scan() }
-        else if type == remote { HGRootRouter.shared.openRemote() }
     }
 }
 
@@ -300,8 +291,6 @@ struct HGRootView: View {
                 HGFeedModel.shared.start()
             }
             .task { _ = try? await HGAPI.accountStatus() }
-            // 我的反馈：打开 App 拉一次处理进度（有进行中的反馈才请求），有新进度「我的 → 设置」上亮提示
-            .task { try? await Task.sleep(for: .seconds(8)); await FCFeedbackStore.shared.refresh() }
             .task {
                 // 登录保活：一天碰一次官网账号接口，续期的 cookie 写回钥匙串（会话过期才登出）
                 try? await Task.sleep(for: .seconds(5))
@@ -321,14 +310,12 @@ struct HGRootView: View {
                 HGUpdateSheet(update: u)
                     .onDisappear { HGUpdateChecker.dismiss(u) }
             }
-            // 统一通知：新通知打开 App 弹一次（屏幕上有更新提示 / 播放器时先不弹）
-            .modifier(ODNoticeHost(accent: HGTheme.accent))
             .fullScreenCover(item: $router.player) { HGPlayerScreen(request: $0) }
             .onChange(of: tab) { _, t in HGTrace.log("ui 切到 \(t.rawValue)") }
             .onChange(of: router.tabRequest) { _, t in
                 if let t { tab = t; router.tabRequest = nil }
             }
-            // 扫一扫（全局）：扫完分流到 连接遥控器 / 剧详情
+            // 扫一扫（全局）：扫完分流到剧详情
             .fullScreenCover(isPresented: $router.scanning) {
                 ZStack(alignment: .topTrailing) {
                     HGQRScanner { text in
@@ -343,9 +330,6 @@ struct HGRootView: View {
                     .padding(20)
                     .accessibilityIdentifier("hg.scan.close")
                 }
-            }
-            .sheet(item: $router.remote) { r in
-                NavigationStack { HGTVRemoteView(initialScan: r.scanned) }.presentationDetents([.large])
             }
             .sheet(item: $router.detail) { s in
                 NavigationStack { HGDetailView(series: s) }.presentationDetents([.large])
