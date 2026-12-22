@@ -172,7 +172,7 @@ enum HGRootTab: String, CaseIterable, Hashable {
     }
 }
 
-/// 底部悬浮胶囊（1.0.4）：收起只剩蓝底「布局」键（带当前页小红点，默认右下）；
+/// 底部悬浮胶囊（1.0.4）：收起只剩蓝底「布局」键（默认右下）；
 /// 点开首页 / 推荐 / 搜索 / 我的向内侧依次弹性弹出（靠右向左、靠左向右防出屏），每键独立玻璃轮廓、当前页高亮，
 /// 选功能切换并收起，点空白收起；展开后再点布局键，上方弹 Netflix / Bilibili / YouTube 三布局菜单，
 /// 选后切首页并收起。移动超过 6pt 立即拖动跟手（不用等长按），松手吸附左右边缘回弹，位置记住。推荐页整条隐藏（挂载处控制）。
@@ -329,7 +329,7 @@ struct HGBottomCapsule: View {
             .strokeBorder(HGTheme.textPrimary.opacity(layout == l ? 0.28 : 0.16), lineWidth: 1))
     }
 
-    /// 收起时唯一可见的蓝底布局键；右上角小红点标当前页（展开后当前页已有高亮，红点收起）
+    /// 收起时唯一可见的蓝底布局键
     private var layoutKey: some View {
         VStack(spacing: 3) {
             Image(systemName: layout.icon)
@@ -342,14 +342,6 @@ struct HGBottomCapsule: View {
         .background(Self.blue, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
             .strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-        .overlay(alignment: .topTrailing) {
-            if !expanded {
-                Circle().fill(Color.red)
-                    .frame(width: 9, height: 9)
-                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5))
-                    .offset(x: 2, y: -2)
-            }
-        }
         .shadow(color: Self.blue.opacity(0.35), radius: 10, y: 4)
         .scaleEffect(dragArmed ? 1.1 : 1)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: dragArmed)
