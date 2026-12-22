@@ -1,4 +1,4 @@
-// 果多 TV 遥控。
+// 电视版 遥控。
 // 电视端（guoduo-tv LocalService）已有的接口，App 直接用，不改电视：
 //   Bonjour `_guoduo._tcp`（TXT id / api / app）· 端口 8765 起
 //   GET  /api/pair/info                 公开：电视名 / 型号 / 要不要密码 / 这台手机绑过没有
@@ -60,7 +60,7 @@ enum HGTVRemoteError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .server(let m), .needPassword(let m): m
-        case .offline: "连不上电视：确认电视开着果多 TV、和手机在同一个 Wi‑Fi"
+        case .offline: "连不上电视：确认电视开着电视版、和手机在同一个 Wi‑Fi"
         }
     }
 }

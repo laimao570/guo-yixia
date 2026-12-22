@@ -2,23 +2,25 @@
 //
 // 为什么只热更 JS：绿果核心是编译进 App 的原生静态库，iOS 不允许运行时下载执行新的原生代码；
 // JavaScriptCore 里跑的脚本属于「解释执行的代码」，苹果允许下载（审核指南 3.3.2 / 2.5.2 的例外），
-// 越狱机以外也只有这条路。红果改签名 / 改接口时，把修好的 hgcore.js 发到 dl.oneduo.app，
+// 越狱机以外也只有这条路。红果改签名 / 改接口时，把修好的 hgcore.js 发到自己仓库 core/，
 // 用户下次打开 App 就换上，不用等新版。
 //
-// 安全：清单和脚本都要过 Ed25519 验签（私钥只在发布机 ~/.config/oneduo/guoduo_core_ed25519.pem），
+// 安全：清单和脚本都要过 Ed25519 验签（私钥只在发布机），
 // 再核 SHA-256；任何一步不对就继续用 App 自带的那份。minBuild 挡住需要新原生接口的脚本，
 // maxBuild 让新版 App 自带的更新核心优先。
 //
 // 布局（scripts/publish_core.py 生成）：
-//   guoduo/core/manifest.json   {"version":N,"minBuild":B,"maxBuild":B2,"sha256":"…","url":"…/hgcore-N.js","sig":"base64(ed25519(sha256 hex))"}
-//   guoduo/core/hgcore-N.js
+//   core/manifest.json   {"version":N,"minBuild":B,"maxBuild":B2,"sha256":"…","url":"…/hgcore-N.js","sig":"base64(ed25519(sha256 hex))"}
+//   core/hgcore-N.js
 import CryptoKit
 import Foundation
 
 enum HGCoreUpdater {
-    static let manifestURL = URL(string: "https://dl.oneduo.app/guoduo/core/manifest.json")!
-    /// 发布机私钥对应的公钥（Ed25519，原始 32 字节 base64）
-    private static let publicKey = "eOvsNOINwkAuQTRcVv/0ZunjBB1L8XRWrgDihNl1Wb8="
+    static let manifestURL = URL(string: "https://raw.githubusercontent.com/laimao570/guo-yixia/main/core/manifest.json")!
+    /// 发布机私钥对应的公钥（Ed25519，原始 32 字节 base64）。
+    /// 1.0.3 起换成 guo一下自己的密钥对（私钥只存发布机本地，绝不进仓库）；
+    /// 上游公钥已移除，旧版 App 验不过自有清单会自动忽略、继续用自带核心。
+    private static let publicKey = "PRrodBGk7PsN+9tjOSN7PFYw7NqZYohoB2uR8pwncc8="
     private static let versionKey = "hg.core.hot.version"
 
     private static var dir: URL {
@@ -82,7 +84,7 @@ enum HGCoreUpdater {
     @discardableResult
     static func checkForUpdate() async -> Bool {
         var req = URLRequest(url: manifestURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
-        req.setValue("GuoDuo/\(appBuild)", forHTTPHeaderField: "User-Agent")
+        req.setValue("GuoYiXia/\(appBuild)", forHTTPHeaderField: "User-Agent")
         guard let (data, resp) = try? await URLSession.shared.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200,
               let m = try? JSONDecoder().decode(Manifest.self, from: data) else {
             HGTrace.log("core hot: 清单取不到"); return false
