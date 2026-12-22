@@ -3,7 +3,7 @@
   "minBuild": 4,
   "maxBuild": 4,
   "sha256": "dbc95906f40da36755ae8376d99893437c018582ed08b22cca299881e528b76a",
-  "url": "https://raw.githubusercontent.com/laimao570/guo-yixia/main/core/hgcore-4.js",
+  "url": "https://raw.githubusercontent.com/laimao570/maoguo/main/core/hgcore-4.js",
   "sig": "LP+gIs6atnY3ewxtJzcE6Ih1AkbzNpiJJk4iwVTqxh2VxoGRLgHKKYREI0JHYl9NFG2Zn4jHIAaqb1m8zV3QBQ==",
   "notes": "首份自有清单：与 1.0.3 自带核心相同，验证热更新通道"
 }
