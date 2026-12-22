@@ -791,6 +791,8 @@ struct HGMineSettings: View {
     @AppStorage(HGImmersive.autoKey) private var autoImmersive = true
     @AppStorage(HGCameraCutout.key) private var cameraRing = true
     @AppStorage(HGNowPlaying.key) private var nowPlayingCard = true
+    @AppStorage(HGSplashView.enabledKey) private var splashEnabled = true
+    @State private var chaseReminder = HGChaseReminder.shared
     @State private var cacheBytes: Int64?
     @State private var feedback = FCFeedbackStore.shared
     @ObservedObject private var notices = ODNoticeStore.shared
@@ -813,6 +815,11 @@ struct HGMineSettings: View {
                     .pickerStyle(.segmented)
                     .frame(width: 216)
                     .accessibilityIdentifier("hg.home.layout")
+                }
+                HGSettingRow(icon: "sparkles", tint: HGTheme.settingGray, title: "开屏动画",
+                             subtitle: "冷启动显示 guo一下开屏，点按可跳过") {
+                    Toggle("开屏动画", isOn: $splashEnabled).labelsHidden().tint(HGTheme.toggleOn)
+                        .accessibilityIdentifier("hg.settings.splash")
                 }
             } header: { Text("外观") } footer: {
                 Text((HGHomeLayout(rawValue: homeLayout) ?? .netflix).note)
@@ -931,6 +938,20 @@ struct HGMineSettings: View {
                 }
                 .accessibilityIdentifier("hg.settings.notices")
             } header: { Text("反馈与通知") }
+            .listRowBackground(HGTheme.groupedRow)
+
+            Section {
+                HGSettingRow(icon: "bell.badge.fill", tint: HGTheme.settingBlue, title: "追剧更新提醒",
+                             subtitle: "追的剧有新集时本地通知 + 角标") {
+                    Toggle("追剧更新提醒", isOn: Binding(
+                        get: { chaseReminder.enabled },
+                        set: { on in Task { await chaseReminder.setEnabled(on) } }
+                    )).labelsHidden().tint(HGTheme.toggleOn)
+                        .accessibilityIdentifier("hg.settings.chaseReminder")
+                }
+            } header: { Text("提醒") } footer: {
+                Text("本地提醒，不是后台实时推送：打开 App 或回到前台时检查（6 小时一次），有新集发通知；App 一直不打开就不会查。首次打开先记当前集数，不会刷屏。")
+            }
             .listRowBackground(HGTheme.groupedRow)
 
             HGAboutSection()
