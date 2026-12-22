@@ -39,7 +39,7 @@
 
 支持 iOS / iPadOS **18.4 及以上**。guo一下没有上架 App Store，安装包是**未签名 IPA**，需要用自己的证书签名安装。
 
-最新版本 **1.0.5**，在 [Releases](https://github.com/laimao570/guo-yixia/releases) 下载 `guo-yixia-1.0.5-unsigned.ipa`（Release 标题「guo一下 1.0.5」，只保留最新版），或添加软件源后在签名工具里安装 / 更新：
+最新版本 **1.0.6**，在 [Releases](https://github.com/laimao570/guo-yixia/releases) 下载 `guo-yixia-1.0.6-unsigned.ipa`（Release 标题「guo一下 1.0.6」，只保留最新版），或添加软件源后在签名工具里安装 / 更新：
 
 | 软件源 | 地址 |
 | --- | --- |
