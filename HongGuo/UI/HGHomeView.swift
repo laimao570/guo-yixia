@@ -133,6 +133,9 @@ struct HGHomeView: View {
     private var layout: HGHomeLayout { HGHomeLayout(rawValue: layoutRaw) ?? .netflix }
     /// Netflix 大海报轮播当前页
     @State private var heroIndex = 0
+    /// 首页「随机一部」小卡（设置可关；只从已加载榜单抽，不发新请求）
+    @AppStorage("hg.home.randomCard") private var randomCardOn = true
+    @State private var randomPick: HGSeries?
 
     /// 顶栏离屏幕上沿（整页忽略顶部安全区，自己算）。
     /// Duo 展开：照奈飞截图实测（截图短边 900px ≈ 内屏短边 1003pt）——N 标志竖屏 49～94pt、横屏 47～90pt，
@@ -173,6 +176,7 @@ struct HGHomeView: View {
                             .padding(.horizontal, 16)
                     }
                     if zone.isEmpty {
+                        if randomCardOn { randomCard.padding(.horizontal, 16) }
                         continueRow(posterW)
                         favoritesRow(posterW)
                     }
@@ -428,6 +432,72 @@ struct HGHomeView: View {
         return Array(best.values.sorted { ($0.updatedAt ?? 0) > ($1.updatedAt ?? 0) }.prefix(20))
     }
 
+    /// 「随机一部」候选池：当前已加载榜单里的真实剧（去重、排除待上线），不发新请求、不造数据
+    private var randomPool: [HGSeries] {
+        var seen = Set<String>()
+        return model.rows.values.flatMap { $0 }.filter { $0.upcoming != true && seen.insert($0.id).inserted }
+    }
+
+    private func drawRandom() {
+        let pool = randomPool
+        guard !pool.isEmpty else { return }
+        var next = pool.randomElement()
+        if pool.count > 1 {
+            while next?.id == randomPick?.id { next = pool.randomElement() }
+        }
+        withAnimation(.snappy) { randomPick = next }
+    }
+
+    /// 首页「随机一部」小卡：点抽一部打开详情，「换一部」再抽；没加载到数据时禁用并提示下拉刷新。
+    /// 单独回退：删本卡与 drawRandom/randomPool 及 body 里一行即可。
+    private var randomCard: some View {
+        HStack(spacing: 12) {
+            if let pick = randomPick {
+                Button { openSeries = pick } label: {
+                    HStack(spacing: 12) {
+                        HGCover(url: pick.coverURL).frame(width: 40)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("随机一部").font(.caption).foregroundStyle(HGTheme.textSecondary)
+                            Text(pick.series_title).font(.subheadline.weight(.semibold))
+                                .foregroundStyle(HGTheme.textPrimary).lineLimit(1)
+                            if let n = pick.episode_count { Text("共\(n)集").font(.caption2).foregroundStyle(HGTheme.textTertiary) }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("hg.home.random.open")
+                Button { drawRandom() } label: {
+                    Label("换一部", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.caption.weight(.semibold)).foregroundStyle(HGTheme.accent)
+                        .padding(.horizontal, 12).frame(height: 32)
+                        .background(HGTheme.accent.opacity(0.14), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("hg.home.random.again")
+            } else {
+                Image(systemName: "dice.fill").font(.title3).foregroundStyle(HGTheme.accent)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("不知道看什么？").font(.subheadline.weight(.semibold)).foregroundStyle(HGTheme.textPrimary)
+                    Text(randomPool.isEmpty ? "榜单还没加载出来，下拉刷新后再抽" : "从首页榜单里随机抽一部")
+                        .font(.caption).foregroundStyle(HGTheme.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Button { drawRandom() } label: {
+                    Text("随机一部").font(.caption.weight(.semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 14).frame(height: 32)
+                        .background(randomPool.isEmpty ? HGTheme.textTertiary : HGTheme.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(randomPool.isEmpty)
+                .accessibilityIdentifier("hg.home.random.draw")
+            }
+        }
+        .padding(14)
+        .background(HGTheme.surface, in: RoundedRectangle(cornerRadius: HGTheme.radius + 4, style: .continuous))
+    }
+
     @ViewBuilder private func continueRow(_ posterW: CGFloat) -> some View {
         let items = continueItems
         if !items.isEmpty {
@@ -538,6 +608,7 @@ struct HGHomeView: View {
     }
 
     private func refresh() async {
+        randomPick = nil
         model.rows = [:]
         await loadHero()
         await loadAccountShelves()

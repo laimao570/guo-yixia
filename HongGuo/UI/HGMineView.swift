@@ -19,15 +19,21 @@ struct HGMineView: View {
     @AppStorage("hg.mine.shelf") private var shelf: Shelf = .history
     @State private var filter: Filter = .all
     @State private var managing = false
+    /// 书架本地搜索 + 排序（只过滤已加载数组，不联网）
+    enum ShelfSort: String, CaseIterable { case recent = "最近看", title = "剧名", episodes = "集数" }
+    @State private var shelfQuery = ""
+    @State private var shelfSort: ShelfSort = .recent
 
     var body: some View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
+                    watchSummary
                     quickRow
                     VStack(alignment: .leading, spacing: 12) {
                         shelfTabs
+                        if shelf != .reserve { shelfSearchRow }
                         if shelf == .history { filterRow }
                         if let cloudError { Text(cloudError).font(.caption).foregroundStyle(HGTheme.textTertiary).padding(.horizontal, 16) }
                         grid(width: geo.size.width - 32)
@@ -154,7 +160,7 @@ struct HGMineView: View {
     private var shelfTabs: some View {
         HStack(alignment: .firstTextBaseline, spacing: 22) {
             ForEach(Shelf.allCases, id: \.self) { t in
-                Button { shelf = t; managing = false } label: {
+                Button { shelf = t; managing = false; shelfQuery = "" } label: {
                     Text(t.rawValue).font(t == shelf ? .headline : .subheadline)
                         .foregroundStyle(t == shelf ? HGTheme.textPrimary : HGTheme.textSecondary)
                 }
@@ -187,9 +193,10 @@ struct HGMineView: View {
     private struct Cell: Identifiable { let series: HGSeries; let sub: String?; let history: HGCloudHistoryRow?; var id: String { series.id } }
 
     private var cells: [Cell] {
+        let base: [Cell]
         switch shelf {
         case .history:
-            return mergedHistory.filter { r in
+            base = mergedHistory.filter { r in
                 switch filter {
                 case .all: true
                 case .comic: (r.series.tags ?? []).contains("漫剧") || r.series_title.contains("漫")
@@ -198,12 +205,100 @@ struct HGMineView: View {
             }.map { Cell(series: $0.series, sub: "\(max(1, $0.vid_index))集/\($0.total.map(String.init) ?? "?")集", history: $0) }
         case .favorites:
             let seen = seenIndex
-            return mergedFavorites.map { Cell(series: $0, sub: favoriteSub($0, seen: seen), history: nil) }
+            base = mergedFavorites.map { Cell(series: $0, sub: favoriteSub($0, seen: seen), history: nil) }
         case .likes:
             let seen = seenIndex
-            return likedSeries.map { Cell(series: $0, sub: favoriteSub($0, seen: seen), history: nil) }
+            base = likedSeries.map { Cell(series: $0, sub: favoriteSub($0, seen: seen), history: nil) }
         case .reserve:
-            return reserved.map { Cell(series: $0, sub: $0.heat ?? ($0.upcoming == true ? "待上线" : "已上线"), history: nil) }
+            base = reserved.map { Cell(series: $0, sub: $0.heat ?? ($0.upcoming == true ? "待上线" : "已上线"), history: nil) }
+        }
+        return applyShelfSearchSort(base)
+    }
+
+    /// 书架搜索 + 排序：纯本地过滤/排序现有数组，不改数据层与同步。
+    /// 单独回退：删本函数与 shelfSearchRow，cells 直接 return base。
+    private func applyShelfSearchSort(_ list: [Cell]) -> [Cell] {
+        guard shelf != .reserve else { return list }
+        let q = shelfQuery.trimmingCharacters(in: .whitespaces)
+        var out = q.isEmpty ? list : list.filter { $0.series.series_title.localizedCaseInsensitiveContains(q) }
+        switch shelfSort {
+        case .recent:
+            break // 原顺序即最近看 / 收藏顺序
+        case .title:
+            out.sort { $0.series.series_title.localizedCompare($1.series.series_title) == .orderedAscending }
+        case .episodes:
+            func eps(_ c: Cell) -> Int { c.series.episode_count ?? c.history?.total ?? c.history?.vid_index ?? 0 }
+            out.sort { eps($0) != eps($1) ? eps($0) > eps($1)
+                : $0.series.series_title.localizedCompare($1.series.series_title) == .orderedAscending }
+        }
+        return out
+    }
+
+    private var shelfSearchRow: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").font(.caption).foregroundStyle(HGTheme.textTertiary)
+                TextField("搜\(shelf.rawValue)里的剧名", text: $shelfQuery)
+                    .font(.subheadline)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("hg.mine.shelf.search")
+                if !shelfQuery.isEmpty {
+                    Button { shelfQuery = "" } label: {
+                        Image(systemName: "xmark.circle.fill").font(.caption).foregroundStyle(HGTheme.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("清空搜索")
+                }
+            }
+            .padding(.horizontal, 10).frame(height: 34)
+            .background(HGTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: HGTheme.radius, style: .continuous))
+            Menu {
+                ForEach(ShelfSort.allCases, id: \.self) { o in
+                    Button { shelfSort = o } label: {
+                        Label(o.rawValue, systemImage: shelfSort == o ? "checkmark" : "arrow.up.arrow.down")
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.up.arrow.down").font(.caption2)
+                    Text(shelfSort.rawValue).font(.caption.weight(.semibold))
+                }
+                .foregroundStyle(HGTheme.textPrimary)
+                .padding(.horizontal, 10).frame(height: 34)
+                .background(HGTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: HGTheme.radius, style: .continuous))
+            }
+            .accessibilityIdentifier("hg.mine.shelf.sort")
+        }
+        .padding(.horizontal, 16)
+    }
+
+    /// 本地观看小结：由现有观看记录本地计算，不联网不上报；没记录整卡不显示。
+    /// 单独回退：删本视图与 body 里一行。
+    @ViewBuilder private var watchSummary: some View {
+        let history = mergedHistory
+        if let recent = history.first {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("观看小结").font(.subheadline.weight(.semibold)).foregroundStyle(HGTheme.textPrimary)
+                HStack(spacing: 22) {
+                    summaryStat("\(history.count) 部", "看过")
+                    summaryStat("\(history.filter { $0.vid_index >= 10 }.count) 部", "追到 10 集以上")
+                    Spacer(minLength: 0)
+                }
+                Text("最近在看：《\(recent.series_title)》第 \(max(1, recent.vid_index)) 集")
+                    .font(.caption).foregroundStyle(HGTheme.textSecondary).lineLimit(1)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(HGTheme.surface, in: RoundedRectangle(cornerRadius: HGTheme.radius + 4, style: .continuous))
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("hg.mine.summary")
+        }
+    }
+
+    private func summaryStat(_ value: String, _ title: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.headline.monospacedDigit()).foregroundStyle(HGTheme.textPrimary)
+            Text(title).font(.caption2).foregroundStyle(HGTheme.textSecondary)
         }
     }
 
@@ -248,6 +343,9 @@ struct HGMineView: View {
     }
 
     private var emptyText: String {
+        if shelf != .reserve && !shelfQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "没有找到「\(shelfQuery.trimmingCharacters(in: .whitespaces))」"
+        }
         switch shelf {
         case .history: "还没有观看记录"
         case .favorites: "还没有收藏"
@@ -785,6 +883,8 @@ struct HGMineSettings: View {
     @AppStorage(DYVideoAmbient.key) private var ambientLevel = DYVideoAmbient.defaultLevel
     @AppStorage(HGHomeLayout.key) private var homeLayout = HGHomeLayout.netflix.rawValue
     @AppStorage(HGAppearance.key) private var appearance = HGAppearance.system.rawValue
+    @AppStorage(HGSplash.key) private var splashOn = true
+    @AppStorage("hg.home.randomCard") private var randomCardOn = true
     @AppStorage("hg.danmaku.on") private var danmakuOn = true
     @AppStorage(DYDanmakuPolicy.linesKey) private var danmakuLines = 0
     @AppStorage(DYDanmakuPolicy.placementKey) private var danmakuPlacement = DYDanmakuPolicy.Placement.top.rawValue
@@ -813,6 +913,16 @@ struct HGMineSettings: View {
                     .pickerStyle(.segmented)
                     .frame(width: 216)
                     .accessibilityIdentifier("hg.home.layout")
+                }
+                HGSettingRow(icon: "play.rectangle.fill", tint: HGTheme.settingGray, title: "开屏动画",
+                             subtitle: "打开 App 时图标轻晃一下，点按可跳过") {
+                    Toggle("开屏动画", isOn: $splashOn).labelsHidden().tint(HGTheme.toggleOn)
+                        .accessibilityIdentifier("hg.settings.splash")
+                }
+                HGSettingRow(icon: "dice.fill", tint: HGTheme.settingGray, title: "首页随机一部",
+                             subtitle: "首页小卡，从已加载榜单里随机抽一部") {
+                    Toggle("首页随机一部", isOn: $randomCardOn).labelsHidden().tint(HGTheme.toggleOn)
+                        .accessibilityIdentifier("hg.settings.randomCard")
                 }
             } header: { Text("外观") } footer: {
                 Text((HGHomeLayout(rawValue: homeLayout) ?? .netflix).note)
