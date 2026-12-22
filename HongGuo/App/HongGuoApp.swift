@@ -134,8 +134,6 @@ struct HGRemoteSheet: Identifiable { let id = UUID(); let scanned: String? }
 enum HGShortcut {
     static let scan = "com.guoyixia.app.scan"
     static let remote = "com.guoyixia.app.remote"
-    /// 冷启动从快捷菜单进来：开屏跳过，不挡扫码 / 遥控弹窗
-    @MainActor static var coldLaunchPending = false
     @MainActor static func perform(_ type: String) {
         if type == scan { HGRootRouter.shared.scan() }
         else if type == remote { HGRootRouter.shared.openRemote() }
@@ -146,7 +144,6 @@ final class HGSceneDelegate: NSObject, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         // 冷启动从快捷菜单进来：等首页挂好再弹
         if let item = options.shortcutItem {
-            MainActor.assumeIsolated { HGShortcut.coldLaunchPending = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { HGShortcut.perform(item.type) } }
         }
     }
@@ -247,10 +244,6 @@ struct HGRootView: View {
     @State private var storageDemo = false
     /// 启动检查到的新版本（DouDuo 同款：关掉 / 去更新后这个版本不再自动弹）
     @State private var launchUpdate: HGUpdate?
-    /// 开屏动画（1.0.1 自有功能）：冷启动盖一层，快捷菜单进来或设置关掉时不盖
-    @State private var showSplash = false
-    @AppStorage(HGSplashView.enabledKey) private var splashEnabled = true
-    @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         GeometryReader { _ in
             // 主菜单是底部居中自绘胶囊（HGBottomCapsule），系统标签栏整条隐藏；推荐页胶囊也隐藏，靠返回键回首页
@@ -351,26 +344,6 @@ struct HGRootView: View {
                 NavigationStack { HGDetailView(series: s) }.presentationDetents([.large])
             }
             .alert(router.scanNote ?? "", isPresented: Binding(get: { router.scanNote != nil }, set: { if !$0 { router.scanNote = nil } })) { Button("好") {} }
-            // 开屏只是视觉层盖在最上面，启动任务照常在下面跑
-            .overlay {
-                if showSplash {
-                    HGSplashView { showSplash = false }
-                        .zIndex(10)
-                }
-            }
-            .onAppear {
-                if splashEnabled, !HGShortcut.coldLaunchPending { showSplash = true }
-            }
-            // 追剧更新本地提醒：打开 App / 回前台节流检查（非实时推送）
-            .task {
-                try? await Task.sleep(for: .seconds(4))
-                await HGChaseReminder.shared.checkIfNeeded()
-            }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    Task { await HGChaseReminder.shared.checkIfNeeded() }
-                }
-            }
         }
         #if DEBUG
         .onAppear {
