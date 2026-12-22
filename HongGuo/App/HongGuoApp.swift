@@ -127,7 +127,7 @@ struct HGSideTabRail: View {
 
 /// 长按 App 图标的快捷菜单：扫一扫（Info.plist UIApplicationShortcutItems；电视联动暂时取消，无遥控项）
 enum HGShortcut {
-    static let scan = "com.guoyixia.app.scan"
+    static let scan = "com.maoguo.app.scan"
     @MainActor static func perform(_ type: String) {
         HGRootRouter.shared.shortcutLaunched = true
         if type == scan { HGRootRouter.shared.scan() }
@@ -174,7 +174,7 @@ enum HGRootTab: String, CaseIterable, Hashable {
 
 /// 底部悬浮胶囊（1.0.4）：收起只剩蓝底「布局」键（默认右下）；
 /// 点开首页 / 推荐 / 搜索 / 我的向内侧依次弹性弹出（靠右向左、靠左向右防出屏），每键独立玻璃轮廓、当前页高亮，
-/// 选功能切换并收起，点空白收起；展开后再点布局键，上方弹 Netflix / Bilibili / YouTube 三布局菜单，
+/// 选功能切换并收起，点空白收起；展开后再点布局键，上方弹 布局一 / 布局二 / 布局三 三布局菜单，
 /// 选后切首页并收起。移动超过 6pt 立即拖动跟手（不用等长按），松手吸附左右边缘回弹，位置记住。推荐页整条隐藏（挂载处控制）。
 struct HGBottomCapsule: View {
     @Binding var selection: HGRootTab
