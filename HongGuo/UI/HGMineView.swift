@@ -886,8 +886,6 @@ struct HGMineSettings: View {
     @AppStorage("hg.danmaku.on") private var danmakuOn = true
     @AppStorage(DYDanmakuPolicy.linesKey) private var danmakuLines = 0
     @AppStorage(DYDanmakuPolicy.placementKey) private var danmakuPlacement = DYDanmakuPolicy.Placement.top.rawValue
-    @AppStorage(HGImmersive.autoKey) private var autoImmersive = true
-    @AppStorage(HGCameraCutout.key) private var cameraRing = true
     @AppStorage(HGNowPlaying.key) private var nowPlayingCard = true
     @State private var cacheBytes: Int64?
     @Environment(\.openURL) private var openURL
@@ -955,24 +953,13 @@ struct HGMineSettings: View {
                 HGSettingRow(icon: "headphones", tint: HGTheme.settingOrange, title: "听书模式", subtitle: "退出 App 后继续播放声音") {
                     Toggle("听书模式", isOn: $bgPlay).labelsHidden().tint(HGTheme.toggleOn)
                 }
-                HGSettingRow(icon: "arrow.up.left.and.arrow.down.right", tint: HGTheme.settingOrange, title: "自动沉浸式",
-                             subtitle: "播放 5 秒自动隐藏菜单，暂停时显示") {
-                    Toggle("自动沉浸式", isOn: $autoImmersive).labelsHidden().tint(HGTheme.toggleOn)
-                        .accessibilityIdentifier("hg.settings.autoImmersive")
-                }
-                .onChange(of: autoImmersive) { _, _ in HGImmersive.shared.override = nil }
-                HGSettingRow(icon: "circle.dashed", tint: HGTheme.settingOrange, title: "灵动岛进度圈",
-                             subtitle: "沉浸式播放时，进度绕着灵动岛 / 前摄画一圈") {
-                    Toggle("灵动岛进度圈", isOn: $cameraRing).labelsHidden().tint(HGTheme.toggleOn)
-                        .accessibilityIdentifier("hg.settings.cameraRing")
-                }
                 HGSettingRow(icon: "bell.badge.fill", tint: HGTheme.settingOrange, title: "锁屏播放卡片",
                              subtitle: "关闭后灵动岛、锁屏、通知中心不再显示正在播放，耳机按键也不控制播放") {
                     Toggle("锁屏播放卡片", isOn: $nowPlayingCard).labelsHidden().tint(HGTheme.toggleOn)
                         .accessibilityIdentifier("hg.settings.nowPlayingCard")
                 }
             } header: { Text("播放") } footer: {
-                Text("手势：上下滑切集，左右滑快进快退，长按 2 倍速，双击点赞，双指捏合切铺满，双指左滑进剧集详情。")
+                Text("手势：上下滑切集，左右滑快进快退，上半部分长按 2 倍速，下半部分长按出播放设置，双击点赞，双指捏合切铺满，双指左滑进剧集详情。右侧圆圈长按展开点赞 / 评论 / 收藏 / 返回，拖动可移位。")
             }
             .listRowBackground(HGTheme.groupedRow)
 
