@@ -15,6 +15,7 @@ struct PlayerGestureView: UIViewRepresentable {
     var onLongPressLock: () -> Void = {}
     /// 长按后手指上滑一段 → 取消锁定、恢复 1 倍
     var onLongPressUnlock: () -> Void = {}
+    /// 下半部分长按（y > 0.5）：打开播放设置；上半部分长按仍是 2 倍速
     var onContextMenu: (() -> Void)? = nil
     var onSeekBegan: () -> Void
     var onSeekChanged: (CGFloat, CGFloat) -> Void         // (横向位移, 宽度)
@@ -38,7 +39,7 @@ struct PlayerGestureView: UIViewRepresentable {
     var onPinchCancelled: () -> Void = {}
     /// 双指左滑（两指一起往左划一段）：推荐页进全集 / 完整播放页开选集
     var onTwoFingerSwipeLeft: (() -> Void)? = nil
-    /// 双指右滑：开 / 关沉浸式
+    /// 双指右滑：返回
     var onTwoFingerSwipeRight: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -148,11 +149,9 @@ struct PlayerGestureView: UIViewRepresentable {
                 var p = view?.superview
                 while let x = p, !(x is UIScrollView) { p = x.superview }
                 if let sv = p as? UIScrollView { sv.panGestureRecognizer.isEnabled = false; frozenScroll = sv }
-                // The system status column is part of the screen. Its width must
-                // not shift the 30% / 70% boundaries of the video gestures.
-                let coordinateView: UIView? = view?.window ?? view
-                let fraction = g.location(in: coordinateView).x / max(coordinateView?.bounds.width ?? 1, 1)
-                pressOpensMenu = parent.onContextMenu != nil && (0.3...0.7).contains(fraction)
+                // 下半部分长按出播放设置，上半部分长按 2 倍速：按本视图高度分界
+                let yFraction = g.location(in: view).y / max(view?.bounds.height ?? 1, 1)
+                pressOpensMenu = parent.onContextMenu != nil && yFraction > 0.5
                 if pressOpensMenu {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     parent.onContextMenu?()
@@ -320,9 +319,6 @@ struct PlayerGestureView: UIViewRepresentable {
             // 长按（2 倍速）期间不触发快进
             if let l = long, l.state == .began || l.state == .changed { return false }
             let vel = pg.velocity(in: v)
-            // 底部 ~64pt 留给底部进度条手势，避免与全屏横滑重复触发
-            let start = pg.location(in: v)
-            if start.y > v.bounds.height - 64 { return false }
             // 起手那一帧速度可能是 0（0 >= 0 会被误判成快进，竖滑切不了视频）→ 退回用位移判方向；都为 0 让给分页
             var d = vel
             if abs(d.x) < 1, abs(d.y) < 1 { d = pg.translation(in: v) }

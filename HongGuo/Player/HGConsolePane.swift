@@ -9,9 +9,8 @@ import AVKit
 ///       单击 = 暂停 / 继续（立刻生效），双击 = 点赞（第一下的暂停会撤回），长按 = 2×（按住下滑锁定 / 上滑解锁）。
 /// 双指：上滑下一集（推荐页下一部）、下滑上一集、右滑返回上一层、左滑进详情（上详情、下选集），双指双击 = 铺满 / 完整画面。
 /// 按钮常驻在触控板下部（没有「更多」键）：底部进度条 + 时间，上面两行——
-///   第一行 点赞 / 评论 / 收藏，第二行 选集 · 清晰度 · 倍速 · 弹幕 · 画面 · 沉浸式 · 环境光 · 投屏 · 画中画 · 截图 · 锁定 · 退出，
+///   第一行 点赞 / 评论 / 收藏，第二行 选集 · 清晰度 · 倍速 · 弹幕 · 画面 · 环境光 · 投屏 · 画中画 · 截图 · 锁定 · 退出，
 ///   清晰度 / 倍速 / 弹幕点开在两行上方展开选项，不弹单独的框。
-/// 沉浸式：播放时按钮全藏、只剩触控板；暂停时按钮回来。
 struct HGConsolePane: View {
     let session: HGPlaybackSession
     @Binding var deskLight: Bool
@@ -24,15 +23,12 @@ struct HGConsolePane: View {
     /// 上半屏视频窗格高度（倒影按它算画面实际显示宽度）
     var videoHeight: CGFloat = 0
     var bottomInset: CGFloat
-    /// 沉浸式：只留触控板，进度条和「更多」都藏起来
-    var immersive: Bool = false
     var fillWidth: Bool = true
     var castActive: Bool = false
     var onBack: () -> Void
     var onEpisodes: () -> Void
     var onComments: () -> Void = {}
     var onLikeBurst: () -> Void = {}
-    var onToggleImmersive: () -> Void = {}
     var onToggleFill: () -> Void = {}
     var onCast: () -> Void = {}
     var onDetail: () -> Void = {}
@@ -120,7 +116,6 @@ struct HGConsolePane: View {
             .animation(.easeOut(duration: 0.2), value: showButtons)
             .animation(.easeOut(duration: 0.2), value: sub)
             .animation(.easeOut(duration: 0.15), value: seeking)
-            .animation(.easeOut(duration: 0.2), value: immersive)
             .onAppear { padSize = g.size }
             .onChange(of: g.size) { _, s in padSize = s }
         }
@@ -135,7 +130,7 @@ struct HGConsolePane: View {
         .onChange(of: session.userPaused, initial: true) { _, p in titleShown = p }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hg.console")
-        .accessibilityValue(locked ? "locked" : seeking ? "seeking" : showButtons ? "buttons" : "immersive")
+        .accessibilityValue(locked ? "locked" : seeking ? "seeking" : "buttons")
     }
 
     // MARK: 背景：黑底 + 环境光投影（画面颜色从折痕倒影下来）
@@ -258,8 +253,8 @@ struct HGConsolePane: View {
         seeking = false
     }
 
-    /// 按钮在不在：非沉浸式常驻；沉浸式只在暂停时出来
-    private var showButtons: Bool { !immersive || session.userPaused }
+    /// 按钮常驻（沉浸式已去掉）
+    private var showButtons: Bool { true }
 
     // MARK: 底部：进度条 + 时间
 
@@ -299,9 +294,6 @@ struct HGConsolePane: View {
                          on: sub == .danmaku, id: "hg.console.danmakuButton") { toggleSub(.danmaku) }
                     tile(fillWidth ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward",
                          fillWidth ? "完整画面" : "铺满", id: "hg.console.fill") { onToggleFill() }
-                    tile("arrow.up.left.and.arrow.down.right.rectangle", "沉浸式", on: immersive, id: "hg.console.immersive") {
-                        onToggleImmersive()
-                    }
                     tile(deskLight ? "light.max" : "light.min", "环境光", on: deskLight, id: "hg.console.ambient") {
                         withAnimation(.easeOut(duration: 0.3)) { deskLight.toggle() }
                         flash(deskLight ? "环境光投影：开" : "环境光投影：关")
