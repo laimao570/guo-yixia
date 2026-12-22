@@ -1,0 +1,27 @@
+{
+  "name": "猫果源",
+  "identifier": "com.maoguo.source",
+  "sourceURL": "https://raw.githubusercontent.com/laimao570/maoguo/main/docs/source/maoguo.json",
+  "sourceicon": "https://raw.githubusercontent.com/laimao570/maoguo/main/docs/brand/app-icon.png",
+  "message": "猫果软件源，只保留最新版。安装包来自 GitHub Release（未签名），需要自备证书签名。\n开源免费，基于 GuoDuo 二次开发（GPL-3.0），数据来自红果平台接口（非官方），仅供个人学习交流。\n1.0.7 待发布，size 为占位值，发布后回填。",
+  "payURL": "",
+  "unlockURL": "",
+  "apps": [
+    {
+      "name": "猫果",
+      "bundleIdentifier": "com.maoguo.app",
+      "type": "1",
+      "version": "1.0.7",
+      "versionDate": "2026-12-23T01:51:00+08:00",
+      "versionDescription": "猫果 1.0.7 · 基于 GuoDuo 二次开发\n\n优化\n- 全面改名：显示名改为猫果（GitHub 标题 maoguo），bundle 改为 com.maoguo.app，仓库改为 maoguo；新包名与旧版数据不互通。\n- 首页三布局改名布局一 / 布局二 / 布局三，排列不变。\n\n（IPA 待发布，size 待回填）\n数据来自红果平台接口（非官方），接口随时可能失效。GPL-3.0 开源，致谢 GuoDuo 原作者。",
+      "subtitle": "原生 SwiftUI 红果短剧客户端，三布局首页，适配折叠屏与 iPad",
+      "localizedDescription": "猫果：基于 GuoDuo 二次开发的红果短剧客户端（非官方），原生 SwiftUI，布局一 / 布局二 / 布局三首页，适配 iPhone Duo 折叠屏、iPad 与普通 iPhone。数据来自红果平台接口（非官方）。安装包为未签名 IPA，需要用自己的证书签名。仅供个人学习交流。",
+      "lock": "0",
+      "downloadURL": "https://github.com/laimao570/maoguo/releases/download/v1.0.7/maoguo-1.0.7-unsigned.ipa",
+      "isLanZouCloud": "0",
+      "iconURL": "https://raw.githubusercontent.com/laimao570/maoguo/main/docs/brand/app-icon.png",
+      "tintColor": "1A6EE0",
+      "size": 0
+    }
+  ]
+}
