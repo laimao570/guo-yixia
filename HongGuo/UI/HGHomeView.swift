@@ -4,7 +4,7 @@ import UIKit
 
 // 猫果首页：顶部「logo + 猫果」+ 右侧搜索圆键 + 真实分区行（全部 / 真人剧 / 漫剧 / AI剧 / 系列剧 / 西饭 / 河马），
 // 滚动后顶栏垫磨砂；三布局共用同一份分区与榜单数据，只换排版（底部胶囊「布局」键或「我的 → 设置 → 首页布局」切换）：
-// 布局一（默认）大海报轮播 + 一行一类左右滑；布局二双列网格大卡；布局三大卡纵列。
+// 布局一（默认）常规推荐横幅 + 一行一类左右滑；布局二双列网格；布局三大卡纵列。三布局共用同一顶栏/分区行。
 // 数据来自红果平台接口（非官方），滑到哪行才拉哪行；颜色跟随系统统一全浅或全深。
 
 /// 首页布局（冷启动默认布局一；底部胶囊与设置共用同一状态）
@@ -28,7 +28,7 @@ enum HGHomeLayout: String, CaseIterable, Identifiable {
     }
     var note: String {
         switch self {
-        case .netflix: "布局一：大海报轮播 + 一行一个榜单，横着滑。"
+        case .netflix: "布局一：推荐横幅 + 一行一个榜单，横着滑。"
         case .bilibili: "布局二：双列网格海报卡，封面 + 剧名 + 热度。"
         case .youtube: "布局三：大卡纵列，16:9 封面 + 标题 + 信息行。"
         }
@@ -120,8 +120,6 @@ struct HGHomeView: View {
     @State private var library = HGLibrary.shared
     @AppStorage("hg.home.zone") private var zone = ""
     @State private var themes: [String: [HGFindOption]] = [:]
-    @State private var heroTint: Color = HGTheme.background
-    @Environment(\.colorScheme) private var scheme
     @State private var scrolled = false
     @State private var cloud: [HGCloudHistoryRow] = []
     @State private var cloudFavorites: [HGSeries] = []
@@ -160,9 +158,6 @@ struct HGHomeView: View {
         guard !DYDuoMetrics.isDuoHardware else { return 110 }
         return max(110, ((w - 16) / 2.5 - 8).rounded(.down))
     }
-    /// 往下滑分类药丸那行弹上去收起，往上滑弹回来（奈飞同款）
-    @State private var chipsHidden = false
-    @State private var lastY: CGFloat = 0
     @State private var headerH: CGFloat = 110
 
     private var zoneName: String? { Self.zoneChips.first { $0.id == zone }?.name }
@@ -177,7 +172,7 @@ struct HGHomeView: View {
             let top = Self.topInset(width: w, safeTop: geo.safeAreaInsets.top)
           ZStack(alignment: .top) {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 24) {
+                LazyVStack(alignment: .leading, spacing: 20) {
                     // 三布局共用同一份分区与数据（rows / 继续观看 / 我的追剧），只换排版
                     if layout == .netflix {
                         hero(width: w < 600 ? min(w - 32, 520) : w - 32, wide: w >= 600)
@@ -211,16 +206,7 @@ struct HGHomeView: View {
           }
           // Duo：右上角 / 右侧是信号时间，左上是空的 → 整页不让顶部安全区，顶栏位置自己按 topInset 算
           .ignoresSafeArea(.container, edges: .top)
-            .background {
-                ZStack {
-                    HGTheme.background
-                    // 大海报主色从顶上铺下来，往下渐变成底色（奈飞首页同款）；滚走后淡掉；白天模式只淡淡染一层
-                    LinearGradient(stops: [.init(color: heroTint.opacity(scheme == .dark ? 1 : 0.28), location: 0), .init(color: HGTheme.background, location: 0.7)],
-                                   startPoint: .top, endPoint: .bottom)
-                        .opacity(scrolled ? 0.35 : 1)
-                }
-                .ignoresSafeArea()
-            }
+            .background(HGTheme.background.ignoresSafeArea())
         }
         // 标题自己画（logo + 首页）；搜索在标签栏胶囊里，导航栏整条不要
         .toolbarVisibility(.hidden, for: .navigationBar)
@@ -240,7 +226,7 @@ struct HGHomeView: View {
     // MARK: 顶部
 
     private func header(top: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: chipsHidden ? 0 : 10) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Image("AppLogo").resizable().scaledToFit().frame(height: 30)
                     .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -270,19 +256,14 @@ struct HGHomeView: View {
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             // 往下滑：整行往上弹进标题行后面、淡出，高度收成 0（顶栏底色跟着变矮）
-            .frame(height: chipsHidden ? 0 : 36, alignment: .top)
-            .offset(y: chipsHidden ? -24 : 0)
-            .opacity(chipsHidden ? 0 : 1)
-            .clipped()
-            .allowsHitTesting(!chipsHidden)
+            .frame(height: 36, alignment: .top)
         }
         .padding(.horizontal, 16)
         .padding(.top, top)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
-            // 只记药丸展开时的高度：内容顶边按它留，收起时内容不跳
-            if !chipsHidden { headerH = h }
+            headerH = h
         }
         .background {
             // 滚起来后顶栏垫深灰底（奈飞截图实测 RGB 35,35,35），海报从底下穿过
@@ -291,23 +272,9 @@ struct HGHomeView: View {
         }
     }
 
-    /// 滚动方向判断：下滑超过 10pt 收药丸，上滑超过 10pt 弹回；回到顶部一定展开
+    /// 滚动只给顶栏垫底，分区行常驻不收起（三布局一致、好找）
     private func scrollMoved(_ y: CGFloat) {
-        let bounce = Animation.spring(response: 0.34, dampingFraction: 0.62)
         if (y > 12) != scrolled { withAnimation(.easeOut(duration: 0.2)) { scrolled = y > 12 } }
-        if y < 40 {
-            if chipsHidden { withAnimation(bounce) { chipsHidden = false } }
-            lastY = y
-            return
-        }
-        let d = y - lastY
-        if d > 10 {
-            if !chipsHidden { withAnimation(bounce) { chipsHidden = true } }
-            lastY = y
-        } else if d < -10 {
-            if chipsHidden { withAnimation(bounce) { chipsHidden = false } }
-            lastY = y
-        }
     }
 
     private func chip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
@@ -381,7 +348,6 @@ struct HGHomeView: View {
         let key = "\(zone.isEmpty ? "all" : zone)|\(heroBoard)"
         let items = Array((model.rows[key] ?? []).prefix(6))
         if !items.isEmpty {
-            let current = items[min(heroIndex, items.count - 1)]
             VStack(spacing: 10) {
                 TabView(selection: $heroIndex) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { i, s in
@@ -393,7 +359,7 @@ struct HGHomeView: View {
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .frame(width: width, height: (wide ? HGWideHeroCard.height(width) : width / 0.82) + 6)
+                .frame(width: width, height: (wide ? HGWideHeroCard.height(width) : HGHeroCard.height) + 6)
                 if items.count > 1 {
                     HStack(spacing: 6) {
                         ForEach(items.indices, id: \.self) { i in
@@ -405,18 +371,13 @@ struct HGHomeView: View {
                     .accessibilityHidden(true)
                 }
             }
-            .task(id: current.id) {
-                if let url = current.coverURL, let c = await HGHeroTint.color(url) {
-                    withAnimation(.easeOut(duration: 0.4)) { heroTint = c }
-                }
-            }
             .onChange(of: zone) { _, _ in heroIndex = 0 }
             .onChange(of: items.count) { _, n in if heroIndex >= n { heroIndex = 0 } }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("hg.home.hero")
         } else {
             RoundedRectangle(cornerRadius: 14, style: .continuous).fill(HGTheme.textPrimary.opacity(0.06))
-                .frame(width: width, height: wide ? HGWideHeroCard.height(width) : width / 0.82)
+                .frame(width: width, height: wide ? HGWideHeroCard.height(width) : HGHeroCard.height)
                 .overlay { if model.failed.contains(key) { Button("加载失败，点我重试") { Task { await loadHero() } } } else { ProgressView() } }
         }
     }
@@ -745,7 +706,7 @@ struct HGHomeSectionHeader: View {
     var all: (() -> AnyView)? = nil
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title3.weight(.bold)).foregroundStyle(HGTheme.textPrimary).lineLimit(1)
+            Text(title).font(.headline.weight(.bold)).foregroundStyle(HGTheme.textPrimary).lineLimit(1)
             Spacer(minLength: 8)
             if let all {
                 NavigationLink { all() } label: {
@@ -795,7 +756,12 @@ struct HGHomeRowView: View {
                         case .poster, .upcoming:
                             ForEach(items) { s in
                                 NavigationLink(value: s) {
-                                    HGPoster(series: s, width: posterW, top10: row.kind == .poster && model.top10.contains(s.id))
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        HGPoster(series: s, width: posterW, top10: row.kind == .poster && model.top10.contains(s.id))
+                                        Text(s.series_title).font(.subheadline.weight(.medium))
+                                            .foregroundStyle(HGTheme.textPrimary).lineLimit(1)
+                                            .frame(width: posterW, alignment: .leading)
+                                    }
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -1052,169 +1018,115 @@ struct HGContinueCard: View {
     }
 }
 
-/// 大海报卡：封面铺满、底部渐黑，剧名 + 标签 + 白色「播放」+ 玻璃「追剧」
+/// 布局一推荐横幅：常规横卡——左竖海报完整不裁，右剧名/信息/播放+追剧；不再整屏大海报
 struct HGHeroCard: View {
     let series: HGSeries
     let width: CGFloat
     let play: () -> Void
     let open: () -> Void
     @State private var library = HGLibrary.shared
+    static let height: CGFloat = 188
 
     var body: some View {
         let fav = library.isFavorite(series.id)
-        Button(action: open) {
-            Color.clear.frame(width: width, height: width / 0.82)
-                .overlay { HGCoverFill(url: series.coverURL) }
-                .overlay {
-                    LinearGradient(stops: [.init(color: .clear, location: 0.4), .init(color: .black.opacity(0.88), location: 1)],
-                                   startPoint: .top, endPoint: .bottom)
-                }
-        }
-        .buttonStyle(.plain)
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 8) {
-                // 封面自带剧名艺术字（奈飞同款只放标题图），这里不再叠文字标题；剧名给读屏
+        HStack(spacing: 14) {
+            Button(action: open) {
+                Color.clear.frame(width: 114, height: 152)
+                    .overlay { HGCoverFill(url: series.coverURL) }
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(series.series_title).font(.title3.weight(.bold)).foregroundStyle(HGTheme.textPrimary)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if !meta.isEmpty {
-                    Text(meta).font(.subheadline).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                    Text(meta).font(.subheadline).foregroundStyle(HGTheme.textSecondary).lineLimit(1)
                 }
+                if let d = series.description, !d.isEmpty {
+                    Text(d).font(.footnote).foregroundStyle(HGTheme.textSecondary).lineLimit(2)
+                }
+                Spacer(minLength: 0)
                 HStack(spacing: 10) {
                     Button(action: play) {
-                        Label("播放", systemImage: "play.fill").font(.headline).foregroundStyle(.black)
-                            .frame(maxWidth: .infinity).frame(height: 44)
-                            .background(.white, in: Capsule())
+                        Label("播放", systemImage: "play.fill").font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 38)
+                            .background(HGTheme.accent, in: Capsule())
                     }
                     .accessibilityIdentifier("hg.home.hero.play")
                     Button { library.toggleFavorite(series) } label: {
-                        Label(fav ? "已追剧" : "追剧", systemImage: fav ? "checkmark" : "plus").font(.headline).foregroundStyle(.white)
-                            .frame(maxWidth: .infinity).frame(height: 44)
-                            .hgGlassPill(22)
+                        Label(fav ? "已追剧" : "追剧", systemImage: fav ? "checkmark" : "plus")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(HGTheme.textPrimary)
+                            .frame(maxWidth: .infinity).frame(height: 38).hgGlassPill(19)
                     }
                     .accessibilityIdentifier("hg.home.hero.favorite")
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 4)
             }
-            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 1))
+        .padding(16)
+        .frame(width: width, height: Self.height)
+        .background(HGTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(HGTheme.textPrimary.opacity(0.08), lineWidth: 1))
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(series.series_title)
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
     }
-
     private var meta: String {
         var parts: [String] = []
+        if let n = series.episode_count, n > 0 { parts.append("共\(n)集") }
         if let h = series.heat, !h.isEmpty { parts.append(h) }
-        parts += (series.tags ?? []).prefix(3)
+        parts += (series.tags ?? []).prefix(2)
         return parts.joined(separator: " • ")
     }
 }
 
-/// 内屏 / 横屏大海报：短剧只有竖海报（2026-11-25 实测红果没有横版长封面，每集封面是随手截帧）→
-/// 同一张竖海报放大模糊铺底 + 左侧压暗放简介和按钮 + 右侧清晰竖海报完整不裁（奈飞内屏横版大卡的排法）
+/// 宽屏推荐横幅：与竖屏同一常规横卡，海报完整不裁、文字在右
 struct HGWideHeroCard: View {
     let series: HGSeries
     let width: CGFloat
     let play: () -> Void
     let open: () -> Void
     @State private var library = HGLibrary.shared
-
-    /// 高度：宽 ÷ 2.1，夹在 300～460（内屏横屏一屏能露出下面一行）
-    static func height(_ w: CGFloat) -> CGFloat { min(460, max(300, w / 2.1)) }
-
+    static func height(_ w: CGFloat) -> CGFloat { 240 }
     var body: some View {
-        let h = Self.height(width)
         let fav = library.isFavorite(series.id)
-        let posterH = h - 40
-        let posterW = posterH * 3 / 4
-        ZStack(alignment: .leading) {
-            // 铺底：同一张海报放大糊开
-            HGCoverFill(url: series.coverURL)
-                .frame(width: width, height: h)
-                .blur(radius: 28, opaque: true)
-                .scaleEffect(1.15)
-                .clipped()
-            // 左侧压暗（文字区），右侧透出底色
-            LinearGradient(stops: [.init(color: .black.opacity(0.78), location: 0),
-                                   .init(color: .black.opacity(0.55), location: 0.45),
-                                   .init(color: .black.opacity(0.15), location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
-            HStack(alignment: .center, spacing: 24) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(series.series_title).font(.system(size: 34, weight: .heavy)).foregroundStyle(.white)
-                        .lineLimit(2).minimumScaleFactor(0.6)
-                        .shadow(color: .black.opacity(0.5), radius: 6, y: 2)
-                    if !meta.isEmpty {
-                        Text(meta).font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
-                    }
-                    if let d = series.description, !d.isEmpty {
-                        Text(d).font(.subheadline).foregroundStyle(.white.opacity(0.8)).lineLimit(3)
-                            .frame(maxWidth: 460, alignment: .leading)
-                    }
-                    HStack(spacing: 12) {
-                        Button(action: play) {
-                            Label("播放", systemImage: "play.fill").font(.headline).foregroundStyle(.black)
-                                .frame(width: 180, height: 46)
-                                .background(.white, in: Capsule())
-                        }
-                        .accessibilityIdentifier("hg.home.hero.play")
-                        Button { library.toggleFavorite(series) } label: {
-                            Label(fav ? "已追剧" : "追剧", systemImage: fav ? "checkmark" : "plus").font(.headline).foregroundStyle(.white)
-                                .frame(width: 180, height: 46)
-                                .hgGlassPill(23)
-                        }
-                        .accessibilityIdentifier("hg.home.hero.favorite")
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 6)
+        HStack(spacing: 20) {
+            Button(action: open) {
+                Color.clear.frame(width: 156, height: 208)
+                    .overlay { HGCoverFill(url: series.coverURL) }
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }.buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(series.series_title).font(.title.weight(.bold)).foregroundStyle(HGTheme.textPrimary).lineLimit(2)
+                if !meta.isEmpty { Text(meta).font(.subheadline).foregroundStyle(HGTheme.textSecondary).lineLimit(1) }
+                if let d = series.description, !d.isEmpty {
+                    Text(d).font(.subheadline).foregroundStyle(HGTheme.textSecondary).lineLimit(3)
+                        .frame(maxWidth: 560, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // 清晰竖海报：完整不裁
-                Button(action: open) {
-                    Color.clear.frame(width: posterW, height: posterH)
-                        .overlay { HGCoverFill(url: series.coverURL) }
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .shadow(color: .black.opacity(0.5), radius: 16, y: 8)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 32)
+                Spacer(minLength: 0)
+                HStack(spacing: 12) {
+                    Button(action: play) {
+                        Label("播放", systemImage: "play.fill").font(.headline).foregroundStyle(.white)
+                            .frame(width: 160, height: 44).background(HGTheme.accent, in: Capsule())
+                    }.accessibilityIdentifier("hg.home.hero.play")
+                    Button { library.toggleFavorite(series) } label: {
+                        Label(fav ? "已追剧" : "追剧", systemImage: fav ? "checkmark" : "plus").font(.headline)
+                            .foregroundStyle(HGTheme.textPrimary).frame(width: 160, height: 44).hgGlassPill(22)
+                    }.accessibilityIdentifier("hg.home.hero.favorite")
+                }.buttonStyle(.plain)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        .frame(width: width, height: h)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: open)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 1))
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(series.series_title)
+        .padding(16).frame(width: width, height: Self.height(width))
+        .background(HGTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(HGTheme.textPrimary.opacity(0.08), lineWidth: 1))
+        .accessibilityElement(children: .contain).accessibilityLabel(series.series_title)
     }
-
     private var meta: String {
         var parts: [String] = []
         if let h = series.heat, !h.isEmpty { parts.append(h) }
         if let n = series.episode_count, n > 0 { parts.append("共\(n)集") }
         parts += (series.tags ?? []).prefix(3)
         return parts.joined(separator: " • ")
-    }
-}
-
-/// 封面主色（整页染底色用）：CIAreaAverage 取平均色，压暗、略提饱和，避免太亮抢海报
-enum HGHeroTint {
-    static func color(_ url: URL) async -> Color? {
-        guard let data = await HGImageCache.shared.data(url) else { return nil }
-        return await Task.detached(priority: .utility) { () -> Color? in
-            guard let ci = CIImage(data: data),
-                  let out = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: ci, kCIInputExtentKey: CIVector(cgRect: ci.extent)])?.outputImage
-            else { return nil }
-            var px = [UInt8](repeating: 0, count: 4)
-            CIContext(options: [.workingColorSpace: NSNull()])
-                .render(out, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
-            var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            UIColor(red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255, blue: CGFloat(px[2]) / 255, alpha: 1)
-                .getHue(&h, saturation: &s, brightness: &b, alpha: &a)
-            return Color(hue: h, saturation: min(1, s * 1.25 + 0.1), brightness: min(0.42, max(0.16, b * 0.55)))
-        }.value
     }
 }
 

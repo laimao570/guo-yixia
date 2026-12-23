@@ -879,8 +879,8 @@ extension HGCloudHistoryRow {
     }
 }
 
-/// 设置：苹果「设置」同款——分组列表、统一分组定色图标块（5 个系统色）、绿色开关，按「外观 / 播放 / 缓存 / 账号」分组，
-/// 「首页布局」三选一（布局一 / 布局二 / 布局三，与底部胶囊同步），储存空间改叫「缓存管理」并直接显示当前缓存占用
+/// 设置：与猫抖同一套——柔和光晕底 + 分组液态玻璃卡（实底+单层描边防滑动拖帧）、
+/// 分组定色图标块、行高/圆角/间距统一度量；说明默认隐藏、点标题展开。功能与存储键不变。
 struct HGMineSettings: View {
     let signedIn: Bool
     let onLogout: () -> Void
@@ -896,161 +896,274 @@ struct HGMineSettings: View {
     @AppStorage(HGNowPlaying.key) private var nowPlayingCard = true
     @State private var cacheBytes: Int64?
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        List {
-            Section {
-                HGSettingRow(icon: "circle.lefthalf.filled", tint: HGTheme.settingGray, title: "外观") {
-                    Picker("外观", selection: $appearance) {
-                        ForEach(HGAppearance.allCases) { Text($0.title).tag($0.rawValue) }
+        ScrollView {
+            LazyVStack(spacing: HGSettingsMetrics.sectionSpacing) {
+                HGGlassSection(title: "界面", footerExpandable: true,
+                               footer: (HGHomeLayout(rawValue: homeLayout) ?? .netflix).note) {
+                    HGSettingSegmentedRow(icon: "circle.lefthalf.filled", tint: HGTheme.settingGray, title: "外观") {
+                        Picker("外观", selection: $appearance) {
+                            ForEach(HGAppearance.allCases) { Text($0.title).tag($0.rawValue) }
+                        }.pickerStyle(.segmented).accessibilityIdentifier("hg.settings.appearance")
                     }
-                    .labelsHidden()
-                    .accessibilityIdentifier("hg.settings.appearance")
-                }
-                HGSettingRow(icon: "rectangle.grid.1x2.fill", tint: HGTheme.settingGray, title: "首页布局") {
-                    Picker("首页布局", selection: $homeLayout) {
-                        ForEach(HGHomeLayout.allCases) { Text($0.title).tag($0.rawValue) }
+                    HGSettingSegmentedRow(icon: "rectangle.grid.1x2.fill", tint: HGTheme.settingGray, title: "首页布局") {
+                        Picker("首页布局", selection: $homeLayout) {
+                            ForEach(HGHomeLayout.allCases) { Text($0.title).tag($0.rawValue) }
+                        }.pickerStyle(.segmented).accessibilityIdentifier("hg.home.layout")
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: 216)
-                    .accessibilityIdentifier("hg.home.layout")
-                }
-                HGSettingRow(icon: "play.rectangle.fill", tint: HGTheme.settingGray, title: "开屏动画",
-                             subtitle: "打开 App 时图标轻晃一下，点按可跳过") {
-                    Toggle("开屏动画", isOn: $splashOn).labelsHidden().tint(HGTheme.toggleOn)
-                        .accessibilityIdentifier("hg.settings.splash")
-                }
-                HGSettingRow(icon: "dice.fill", tint: HGTheme.settingGray, title: "首页随机一部",
-                             subtitle: "首页小卡，从全部剧库里随机抽一部") {
-                    Toggle("首页随机一部", isOn: $randomCardOn).labelsHidden().tint(HGTheme.toggleOn)
-                        .accessibilityIdentifier("hg.settings.randomCard")
-                }
-            } header: { Text("外观") } footer: {
-                Text((HGHomeLayout(rawValue: homeLayout) ?? .netflix).note)
-            }
-            .listRowBackground(HGTheme.groupedRow)
-
-            Section {
-                HGSettingRow(icon: "sun.max.fill", tint: HGTheme.settingOrange, title: "环境光") {
-                    Picker("环境光", selection: $ambientLevel) {
-                        ForEach(DYVideoAmbient.levels, id: \.self) { Text(DYVideoAmbient.title($0)).tag($0) }
+                    HGSettingRow(icon: "play.rectangle.fill", tint: HGTheme.settingGray, title: "开屏动画",
+                                 subtitle: "打开 App 时图标轻晃一下，点按可跳过", expandableSubtitle: true) {
+                        Toggle("开屏动画", isOn: $splashOn).labelsHidden().tint(HGTheme.toggleOn)
+                            .frame(width: 51, height: 31, alignment: .trailing)
+                            .accessibilityIdentifier("hg.settings.splash")
                     }
-                    .labelsHidden()
-                    .accessibilityIdentifier("hg.settings.ambient")
-                }
-                HGSettingRow(icon: "text.bubble.fill", tint: HGTheme.settingOrange, title: "弹幕") {
-                    Toggle("弹幕", isOn: $danmakuOn).labelsHidden().tint(HGTheme.toggleOn)
-                }
-                HGSettingRow(icon: "list.number", tint: HGTheme.settingOrange, title: "弹幕显示行数") {
-                    Picker("弹幕显示行数", selection: $danmakuLines) {
-                        ForEach(DYDanmakuPolicy.lineOptions, id: \.value) { Text($0.title).tag($0.value) }
+                    HGSettingRow(icon: "dice.fill", tint: HGTheme.settingGray, title: "首页随机一部",
+                                 subtitle: "首页小卡，从全部剧库里随机抽一部", expandableSubtitle: true) {
+                        Toggle("首页随机一部", isOn: $randomCardOn).labelsHidden().tint(HGTheme.toggleOn)
+                            .frame(width: 51, height: 31, alignment: .trailing)
+                            .accessibilityIdentifier("hg.settings.randomCard")
                     }
-                    .labelsHidden()
-                    .disabled(!danmakuOn)
-                    .accessibilityIdentifier("hg.settings.danmakuLines")
                 }
-                HGSettingRow(icon: "arrow.up.and.down", tint: HGTheme.settingOrange, title: "弹幕显示位置") {
-                    Picker("弹幕显示位置", selection: $danmakuPlacement) {
-                        ForEach(DYDanmakuPolicy.Placement.allCases) { Text($0.title).tag($0.rawValue) }
+                HGGlassSection(title: "播放", footerExpandable: true,
+                               footer: "手势：上下滑切集，左右滑快进快退，右侧长按 2 倍速（松手恢复），左下长按出播放设置，双击点赞，双指捏合切铺满，双指左滑进剧集详情。右侧圆圈长按展开点赞 / 评论 / 收藏 / 返回，拖动可移位。") {
+                    HGSettingRow(icon: "sun.max.fill", tint: HGTheme.settingOrange, title: "环境光") {
+                        Picker("环境光", selection: $ambientLevel) {
+                            ForEach(DYVideoAmbient.levels, id: \.self) { Text(DYVideoAmbient.title($0)).tag($0) }
+                        }.labelsHidden().accessibilityIdentifier("hg.settings.ambient")
                     }
-                    .labelsHidden()
-                    .disabled(!danmakuOn)
-                    .accessibilityIdentifier("hg.settings.danmakuPlacement")
+                    HGSettingRow(icon: "text.bubble.fill", tint: HGTheme.settingOrange, title: "弹幕") {
+                        Toggle("弹幕", isOn: $danmakuOn).labelsHidden().tint(HGTheme.toggleOn)
+                            .frame(width: 51, height: 31, alignment: .trailing)
+                    }
+                    HGSettingRow(icon: "list.number", tint: HGTheme.settingOrange, title: "弹幕显示行数") {
+                        Picker("弹幕显示行数", selection: $danmakuLines) {
+                            ForEach(DYDanmakuPolicy.lineOptions, id: \.value) { Text($0.title).tag($0.value) }
+                        }.labelsHidden().disabled(!danmakuOn).accessibilityIdentifier("hg.settings.danmakuLines")
+                    }
+                    HGSettingRow(icon: "arrow.up.and.down", tint: HGTheme.settingOrange, title: "弹幕显示位置") {
+                        Picker("弹幕显示位置", selection: $danmakuPlacement) {
+                            ForEach(DYDanmakuPolicy.Placement.allCases) { Text($0.title).tag($0.rawValue) }
+                        }.labelsHidden().disabled(!danmakuOn).accessibilityIdentifier("hg.settings.danmakuPlacement")
+                    }
+                    HGSettingRow(icon: "headphones", tint: HGTheme.settingOrange, title: "听书模式",
+                                 subtitle: "退出 App 后继续播放声音", expandableSubtitle: true) {
+                        Toggle("听书模式", isOn: $bgPlay).labelsHidden().tint(HGTheme.toggleOn)
+                            .frame(width: 51, height: 31, alignment: .trailing)
+                    }
+                    HGSettingRow(icon: "bell.badge.fill", tint: HGTheme.settingOrange, title: "锁屏播放卡片",
+                                 subtitle: "关闭后灵动岛、锁屏、通知中心不再显示正在播放，耳机按键也不控制播放",
+                                 expandableSubtitle: true) {
+                        Toggle("锁屏播放卡片", isOn: $nowPlayingCard).labelsHidden().tint(HGTheme.toggleOn)
+                            .frame(width: 51, height: 31, alignment: .trailing)
+                            .accessibilityIdentifier("hg.settings.nowPlayingCard")
+                    }
                 }
-                HGSettingRow(icon: "headphones", tint: HGTheme.settingOrange, title: "听书模式", subtitle: "退出 App 后继续播放声音") {
-                    Toggle("听书模式", isOn: $bgPlay).labelsHidden().tint(HGTheme.toggleOn)
-                }
-                HGSettingRow(icon: "bell.badge.fill", tint: HGTheme.settingOrange, title: "锁屏播放卡片",
-                             subtitle: "关闭后灵动岛、锁屏、通知中心不再显示正在播放，耳机按键也不控制播放") {
-                    Toggle("锁屏播放卡片", isOn: $nowPlayingCard).labelsHidden().tint(HGTheme.toggleOn)
-                        .accessibilityIdentifier("hg.settings.nowPlayingCard")
-                }
-            } header: { Text("播放") } footer: {
-                Text("手势：上下滑切集，左右滑快进快退，右侧长按 2 倍速（松手恢复），左下长按出播放设置，双击点赞，双指捏合切铺满，双指左滑进剧集详情。右侧圆圈长按展开点赞 / 评论 / 收藏 / 返回，拖动可移位。")
-            }
-            .listRowBackground(HGTheme.groupedRow)
-
-            Section {
-                NavigationLink { DYStorageScreen() } label: {
-                    HGSettingRow(icon: "externaldrive.fill", tint: HGTheme.settingGreen, title: "缓存管理", subtitle: "封面、播放缓存") {
-                        if let cacheBytes {
-                            Text(ByteCountFormatter.string(fromByteCount: cacheBytes, countStyle: .file))
-                                .font(.subheadline.monospacedDigit()).foregroundStyle(HGTheme.textSecondary)
-                        } else {
-                            ProgressView().controlSize(.small)
+                HGGlassSection(title: "存储") {
+                    NavigationLink { DYStorageScreen() } label: {
+                        HGSettingRow(icon: "externaldrive.fill", tint: HGTheme.settingGreen, title: "缓存管理",
+                                     subtitle: "封面、播放缓存", showsChevron: true) {
+                            if let cacheBytes {
+                                Text(ByteCountFormatter.string(fromByteCount: cacheBytes, countStyle: .file))
+                                    .font(.subheadline.monospacedDigit()).foregroundStyle(HGTheme.textSecondary)
+                            } else { ProgressView().controlSize(.small) }
                         }
+                    }.buttonStyle(.plain).accessibilityIdentifier("hg.settings.cache")
+                }
+                HGGlassSection(title: "反馈") {
+                    Button { openURL(HGUpdateChecker.issuesURL) } label: {
+                        HGSettingRow(icon: "exclamationmark.bubble.fill", tint: HGTheme.settingBlue, title: "问题反馈",
+                                     subtitle: "遇到 Bug 或有建议，去 GitHub Issues 提", showsChevron: true) { EmptyView() }
+                    }.buttonStyle(.plain).accessibilityIdentifier("hg.settings.feedback")
+                }
+                HGAboutSection()
+                if signedIn {
+                    HGGlassSection(title: nil) {
+                        Button(role: .destructive, action: onLogout) {
+                            Text("退出红果账号").foregroundStyle(HGTheme.settingRed)
+                                .frame(maxWidth: .infinity, minHeight: HGSettingsMetrics.rowMinHeight)
+                        }.accessibilityIdentifier("hg.mine.logout")
                     }
                 }
-                .accessibilityIdentifier("hg.settings.cache")
-            } header: { Text("存储") }
-            .listRowBackground(HGTheme.groupedRow)
-
-
-            Section {
-                Button { openURL(HGUpdateChecker.issuesURL) } label: {
-                    HGSettingRow(icon: "exclamationmark.bubble.fill", tint: HGTheme.settingBlue, title: "问题反馈", subtitle: "遇到 Bug 或有建议，去 GitHub Issues 提") { EmptyView() }
-                }
-                .accessibilityIdentifier("hg.settings.feedback")
-            } header: { Text("反馈") }
-            .listRowBackground(HGTheme.groupedRow)
-
-            HGAboutSection()
-
-            if signedIn {
-                Section {
-                    Button(role: .destructive, action: onLogout) {
-                        Text("退出红果账号").frame(maxWidth: .infinity)
-                    }
-                    .accessibilityIdentifier("hg.mine.logout")
-                }
-                .listRowBackground(HGTheme.groupedRow)
             }
+            .padding(.horizontal, HGSettingsMetrics.pagePadding)
+            .padding(.top, 6).padding(.bottom, 20)
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(HGTheme.groupedBackground)
-        // 苹果设置同款：菜单当前值灰色，开关绿色
+        .hgSettingsGlassBackdrop(scheme: scheme)
         .tint(HGTheme.textSecondary)
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.large)
-        // 等页面弹出动画走完再扫，且用低优先级，别和滑动、动画抢 CPU / 磁盘
         .task(priority: .utility) {
             try? await Task.sleep(for: .milliseconds(700))
             guard !Task.isCancelled else { return }
             await loadCacheSize()
         }
     }
-
-    /// 只算缓存（封面 + 播放缓存 + 半截下载），不含 App 本体
     private func loadCacheSize() async {
         guard let u = try? await DYStorageFiles.shared.scan(includeApp: false) else { return }
         cacheBytes = [.video, .images, .web].reduce(Int64(0)) { $0 + (u.categories[$1] ?? 0) }
     }
 }
 
-/// 设置行：苹果「设置」同款 29pt 渐变圆角图标块（白图标）+ 标题 / 小字说明 + 右侧控件。
-/// `tint` 只传 HGTheme.settingXxx 这 5 个色，同一分组用同一色。
+/// 设置统一度量（与猫抖一致）
+enum HGSettingsMetrics {
+    static let pagePadding: CGFloat = 16
+    static let sectionSpacing: CGFloat = 18
+    static let sectionTitleSpacing: CGFloat = 6
+    static let cardRadius: CGFloat = 22
+    static let cardPaddingH: CGFloat = 16
+    static let cardPaddingV: CGFloat = 6
+    static let rowMinHeight: CGFloat = 52
+    static let rowIconSpacing: CGFloat = 12
+    static let iconSize: CGFloat = 30
+    static let iconCorner: CGFloat = 8
+    static var textLeading: CGFloat { iconSize + rowIconSpacing }
+}
+
+/// 分组玻璃卡：整组一块，实底+单层描边（滚动不拖帧），介绍点标题展开
+struct HGGlassSection<Content: View>: View {
+    let title: String?
+    var footer: String? = nil
+    var footerExpandable = false
+    @ViewBuilder var content: () -> Content
+    @State private var footerExpanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    init(title: String?, footerExpandable: Bool = false, footer: String? = nil,
+         @ViewBuilder content: @escaping () -> Content) {
+        self.title = title; self.footerExpandable = footerExpandable; self.footer = footer; self.content = content
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: HGSettingsMetrics.sectionTitleSpacing) {
+            if let title {
+                if footerExpandable, footer != nil {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.86)) { footerExpanded.toggle() }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(HGTheme.textSecondary)
+                            Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                                .foregroundStyle(HGTheme.textTertiary)
+                                .rotationEffect(.degrees(footerExpanded ? 180 : 0))
+                        }.padding(.leading, HGSettingsMetrics.cardPaddingH).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel(title)
+                } else {
+                    Text(title).font(.footnote.weight(.semibold)).foregroundStyle(HGTheme.textSecondary)
+                        .padding(.leading, HGSettingsMetrics.cardPaddingH)
+                }
+            }
+            VStack(spacing: 0) { content() }
+                .padding(.horizontal, HGSettingsMetrics.cardPaddingH)
+                .padding(.vertical, HGSettingsMetrics.cardPaddingV)
+                .background(HGTheme.surface, in: RoundedRectangle(cornerRadius: HGSettingsMetrics.cardRadius, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: HGSettingsMetrics.cardRadius, style: .continuous)
+                        .strokeBorder(HGTheme.textPrimary.opacity(0.08), lineWidth: 1).allowsHitTesting(false)
+                }
+            if let footer, !footerExpandable || footerExpanded {
+                Text(footer).font(.footnote).foregroundStyle(HGTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, HGSettingsMetrics.cardPaddingH)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
+}
+
+extension View {
+    /// 设置底衬：固定柔和光晕（径向渐变栅格化，滚动不逐帧算）
+    func hgSettingsGlassBackdrop(scheme: ColorScheme) -> some View {
+        background {
+            ZStack {
+                HGTheme.background
+                RadialGradient(colors: [Color.blue.opacity(scheme == .dark ? 0.38 : 0.30), .clear],
+                               center: .topLeading, startRadius: 0, endRadius: 420)
+                RadialGradient(colors: [Color.purple.opacity(scheme == .dark ? 0.32 : 0.24), .clear],
+                               center: .topTrailing, startRadius: 0, endRadius: 380)
+                RadialGradient(colors: [Color.pink.opacity(scheme == .dark ? 0.26 : 0.20), .clear],
+                               center: .bottomLeading, startRadius: 0, endRadius: 400)
+            }.drawingGroup().ignoresSafeArea()
+        }
+    }
+}
+
+/// 设置行：定色图标块 + 标题（说明默认隐藏点标题展开）+ 右侧控件
 struct HGSettingRow<Trailing: View>: View {
     let icon: String
     let tint: Color
     let title: String
     var subtitle: String? = nil
+    var showsChevron = false
+    var expandableSubtitle = false
     @ViewBuilder var trailing: () -> Trailing
-
+    @State private var subtitleExpanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var canExpand: Bool { expandableSubtitle && subtitle != nil }
     var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: 29, height: 29)
-                .background(tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body).foregroundStyle(HGTheme.textPrimary)
-                if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(HGTheme.textSecondary) }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: HGSettingsMetrics.rowIconSpacing) {
+                if canExpand {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.86)) { subtitleExpanded.toggle() }
+                    } label: {
+                        HStack(spacing: HGSettingsMetrics.rowIconSpacing) {
+                            iconBlock
+                            Text(title).font(.body).foregroundStyle(HGTheme.textPrimary).lineLimit(1).layoutPriority(1)
+                            Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                                .foregroundStyle(HGTheme.textTertiary)
+                                .rotationEffect(.degrees(subtitleExpanded ? 180 : 0))
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel(title)
+                } else {
+                    iconBlock
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.body).foregroundStyle(HGTheme.textPrimary).lineLimit(1)
+                        if let subtitle {
+                            Text(subtitle).font(.footnote).foregroundStyle(HGTheme.textSecondary).lineLimit(2)
+                        }
+                    }
+                }
+                Spacer(minLength: 8)
+                trailing().layoutPriority(2)
+                if showsChevron {
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                        .foregroundStyle(HGTheme.textTertiary)
+                }
             }
-            Spacer(minLength: 8)
-            trailing()
+            .frame(minHeight: HGSettingsMetrics.rowMinHeight)
+            .contentShape(Rectangle())
+            if canExpand, subtitleExpanded, let subtitle {
+                Text(subtitle).font(.footnote).foregroundStyle(HGTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, HGSettingsMetrics.textLeading).padding(.bottom, 10)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
-        .padding(.vertical, 2)
+    }
+    private var iconBlock: some View {
+        Image(systemName: icon).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+            .frame(width: HGSettingsMetrics.iconSize, height: HGSettingsMetrics.iconSize)
+            .background(tint, in: RoundedRectangle(cornerRadius: HGSettingsMetrics.iconCorner, style: .continuous))
+    }
+}
+
+/// 分段选择行：标题在上、控件整行在下与标题列对齐，不挤标题
+struct HGSettingSegmentedRow<Content: View>: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: HGSettingsMetrics.rowIconSpacing) {
+                Image(systemName: icon).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+                    .frame(width: HGSettingsMetrics.iconSize, height: HGSettingsMetrics.iconSize)
+                    .background(tint, in: RoundedRectangle(cornerRadius: HGSettingsMetrics.iconCorner, style: .continuous))
+                Text(title).font(.body).foregroundStyle(HGTheme.textPrimary).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            content().frame(maxWidth: .infinity).padding(.leading, HGSettingsMetrics.textLeading)
+        }.padding(.vertical, 8).contentShape(Rectangle())
     }
 }

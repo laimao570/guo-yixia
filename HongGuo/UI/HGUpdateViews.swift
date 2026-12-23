@@ -142,15 +142,15 @@ struct HGMarkdownView: View {
 /// 「设置」里的「关于」：只留一行入口（右边显示版本号），点进去是详情页
 struct HGAboutSection: View {
     var body: some View {
-        Section {
+        HGGlassSection(title: "关于") {
             NavigationLink { HGAboutScreen() } label: {
-                HGSettingRow(icon: "info.circle.fill", tint: HGTheme.settingGray, title: "关于猫果") {
+                HGSettingRow(icon: "info.circle.fill", tint: HGTheme.settingGray, title: "关于猫果", showsChevron: true) {
                     Text("v\(HGUpdateChecker.currentVersion)").font(.subheadline.monospacedDigit()).foregroundStyle(HGTheme.textSecondary)
                 }
             }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("hg.about.entry")
-        } header: { Text("关于") }
-        .listRowBackground(HGTheme.groupedRow)
+        }
     }
 }
 
