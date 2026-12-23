@@ -795,8 +795,8 @@ struct HGHomeGridRowView: View {
                     HGHomeSectionHeader(title: row.title, id: row.board, all: row.allScreen)
                     if let items {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 10)], spacing: 14) {
-                            ForEach(items) { s in
-                                NavigationLink(value: s) { HGBigCard(series: s, showRank: row.kind == .top10) }
+                            ForEach(Array((row.kind == .top10 ? Array(items.prefix(10)) : items).enumerated()), id: \.element.id) { i, s in
+                                NavigationLink(value: s) { HGBigCard(series: s, showRank: row.kind == .top10, rank: row.kind == .top10 ? i + 1 : nil) }
                                     .buttonStyle(.plain)
                             }
                         }
@@ -828,8 +828,8 @@ struct HGHomeListRowView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HGHomeSectionHeader(title: row.title, id: row.board, all: row.allScreen)
                     if let items {
-                        ForEach(items) { s in
-                            NavigationLink(value: s) { HGLayoutThreeCard(series: s) }
+                        ForEach(Array((row.kind == .top10 ? Array(items.prefix(10)) : items).enumerated()), id: \.element.id) { i, s in
+                            NavigationLink(value: s) { HGLayoutThreeCard(series: s, rank: row.kind == .top10 ? i + 1 : nil) }
                                 .buttonStyle(.plain)
                         }
                         .padding(.horizontal, 16)
@@ -849,10 +849,14 @@ struct HGHomeListRowView: View {
 /// 布局三大卡：16:9 封面（竖海报铺满裁切）+ 剧名 + 集数 / 热度 / 标签信息行；标题不被遮挡
 struct HGLayoutThreeCard: View {
     let series: HGSeries
+    var rank: Int? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Color.clear.aspectRatio(16 / 9, contentMode: .fit)
                 .overlay { HGCoverFill(url: series.coverURL) }
+                .overlay(alignment: .topLeading) {
+                    if let rank { HGRankBadge(rank: rank).padding(8) }
+                }
                 .overlay(alignment: .bottomTrailing) {
                     if let n = series.episode_count, n > 0 {
                         Text("\(n) 集").font(.caption2.weight(.semibold)).monospacedDigit()
@@ -949,38 +953,56 @@ struct HGTop10Badge: View {
     }
 }
 
-/// Top 10：海报左边一个描边大数字（海报压在数字上）
+/// 排名小徽章（三布局共用）：1-3 金银铜，其余玻璃；只占封面左上角一小块，不压封面
+struct HGRankBadge: View {
+    let rank: Int
+    var body: some View {
+        Text("\(rank)")
+            .font(.system(size: 13, weight: .heavy)).monospacedDigit()
+            .foregroundStyle(rank <= 3 ? Color.black.opacity(0.78) : .white)
+            .frame(minWidth: 26, minHeight: 26).padding(.horizontal, rank >= 10 ? 4 : 0)
+            .background(background, in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(rank <= 3 ? 0.55 : 0.45), lineWidth: 1))
+            .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+            .accessibilityLabel("第\(rank)名")
+    }
+    private var background: some ShapeStyle {
+        switch rank {
+        case 1: return AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.85, blue: 0.35), Color(red: 0.95, green: 0.65, blue: 0.1)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        case 2: return AnyShapeStyle(LinearGradient(colors: [Color(red: 0.95, green: 0.96, blue: 0.98), Color(red: 0.68, green: 0.72, blue: 0.78)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        case 3: return AnyShapeStyle(LinearGradient(colors: [Color(red: 0.98, green: 0.72, blue: 0.45), Color(red: 0.78, green: 0.45, blue: 0.22)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        default: return AnyShapeStyle(.ultraThinMaterial)
+        }
+    }
+}
+
+/// 今日热播 Top 10：与普通海报行同宽同间距，封面完整，左上角小排名徽章，下方剧名 + 集数/热度
 struct HGTop10Card: View {
     let series: HGSeries
     let rank: Int
     let width: CGFloat
     var body: some View {
-        let h = width * 4 / 3
-        HStack(alignment: .bottom, spacing: -width * 0.22) {
-            HGOutlinedNumber(n: rank, size: h * 0.78)
-                .frame(width: rank == 10 ? width * 0.78 : width * 0.46, alignment: .trailing)
+        VStack(alignment: .leading, spacing: 6) {
             HGPoster(series: series, width: width)
+                .overlay(alignment: .topLeading) { HGRankBadge(rank: rank).padding(6) }
+            Text(series.series_title).font(.subheadline.weight(.medium))
+                .foregroundStyle(HGTheme.textPrimary).lineLimit(1)
+                .frame(width: width, alignment: .leading)
+            if !meta.isEmpty {
+                Text(meta).font(.caption).foregroundStyle(HGTheme.textSecondary).lineLimit(1)
+                    .frame(width: width, alignment: .leading)
+            }
         }
+        .frame(width: width, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("第\(rank)名 \(series.series_title)")
+        .accessibilityIdentifier("hg.home.top10.card")
     }
-}
-
-struct HGOutlinedNumber: View {
-    let n: Int
-    let size: CGFloat
-    var body: some View {
-        let t = Text("\(n)").font(.system(size: size, weight: .heavy)).fontWidth(.condensed)
-        let d: CGFloat = 1.6
-        ZStack {
-            ForEach(0..<8, id: \.self) { i in
-                let a = Double(i) * .pi / 4
-                t.foregroundStyle(HGTheme.textPrimary.opacity(0.9)).offset(x: cos(a) * d, y: sin(a) * d)
-            }
-            t.foregroundStyle(HGTheme.background)
-        }
-        .fixedSize()
-        .offset(y: size * 0.1)
+    private var meta: String {
+        var parts: [String] = []
+        if let n = series.episode_count, n > 0 { parts.append("共\(n)集") }
+        if let h = series.heat, !h.isEmpty { parts.append(h) }
+        return parts.joined(separator: " • ")
     }
 }
 

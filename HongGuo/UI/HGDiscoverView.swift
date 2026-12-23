@@ -431,6 +431,8 @@ struct HGWaterfall: View {
 struct HGBigCard: View {
     let series: HGSeries
     var showRank = false
+    /// 首页 Top 10 明确传入名次（榜单数据未必带 rank）；为空时退回 series.rank
+    var rank: Int? = nil
 
     /// 封面 3:4 + 标题 1~2 行 + 标签行
     static func estimate(_ s: HGSeries, width: CGFloat) -> CGFloat {
@@ -484,13 +486,8 @@ struct HGBigCard: View {
     }
 
     @ViewBuilder private var rankBadge: some View {
-        if showRank, let r = series.rank {
-            Text("\(r)").font(.subheadline.weight(.heavy)).monospacedDigit()
-                .frame(minWidth: 28, minHeight: 26).padding(.horizontal, 4)
-                .background(r <= 3 ? HGTheme.accent : HGTheme.surfaceHigh.opacity(0.92),
-                            in: UnevenRoundedRectangle(bottomTrailingRadius: HGTheme.radius, style: .continuous))
-                .foregroundStyle(HGTheme.textPrimary)
-                .accessibilityLabel("第 \(r) 名")
+        if showRank, let r = rank ?? series.rank {
+            HGRankBadge(rank: r).padding(8)
         }
     }
 
