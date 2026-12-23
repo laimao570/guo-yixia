@@ -334,6 +334,13 @@ struct HGMineView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("hg.mine.cell")
+                    .contextMenu {
+                        if shelf == .history {
+                            Button("删除记录", systemImage: "trash", role: .destructive) {
+                                library.removeHistory(c.id); cloud.removeAll { $0.series_id == c.id }
+                            }
+                        }
+                    }
                 }
             }
             .accessibilityIdentifier(shelf == .history ? "hg.shelf.history" : "hg.shelf.\(shelf)")
@@ -376,7 +383,7 @@ struct HGMineView: View {
                               total: p.series.episode_count, updatedAt: p.updatedAt.timeIntervalSince1970 * 1000)
         }
         var best: [String: HGCloudHistoryRow] = [:]
-        for r in cloud + local {
+        for r in cloud + local where !library.isHistoryRemoved(r.series_id) {
             if let old = best[r.series_id], (old.updatedAt ?? 0) >= (r.updatedAt ?? 0) {
                 // 封面 / 集数互相补
                 if (old.cover ?? "").isEmpty, let c = r.cover, !c.isEmpty { best[r.series_id] = old.with(cover: c) }

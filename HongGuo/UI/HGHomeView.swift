@@ -430,7 +430,7 @@ struct HGHomeView: View {
                               total: p.series.episode_count, updatedAt: p.updatedAt.timeIntervalSince1970 * 1000)
         }
         var best: [String: HGCloudHistoryRow] = [:]
-        for r in cloud + local {
+        for r in cloud + local where !library.isHistoryRemoved(r.series_id) {
             if let old = best[r.series_id], (old.updatedAt ?? 0) >= (r.updatedAt ?? 0) {
                 if (old.cover ?? "").isEmpty, let c = r.cover, !c.isEmpty { best[r.series_id] = old.with(cover: c) }
                 continue
