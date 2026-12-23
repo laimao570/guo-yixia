@@ -19,6 +19,9 @@ final class HGLibrary {
     }
 
     private(set) var history: [Progress] = []
+    /// 已删除的观看记录（按账号持久化）：云端记录没有删除接口，刷新会重新拉回，
+    /// 靠这份删除标记过滤，删了就不再出现；重新观看同一部时自动解除。
+    private(set) var removedHistory: Set<String> = []
     private(set) var favorites: [HGSeries] = []
     private(set) var liked: Set<String> = []
     var rate: Float = 1.0 { didSet { UserDefaults.standard.set(rate, forKey: "hg.rate") } }
@@ -73,12 +76,15 @@ final class HGLibrary {
             history = []; favorites = []
         }
         liked = Set(UserDefaults.standard.stringArray(forKey: "hg.liked.\(space)") ?? [])
+        removedHistory = Set(UserDefaults.standard.stringArray(forKey: "hg.history.removed.\(space)") ?? [])
         likedSeries = UserDefaults.standard.data(forKey: "hg.likedSeries.\(space)").flatMap { try? JSONDecoder().decode([HGSeries].self, from: $0) } ?? []
     }
 
     func progress(for id: String) -> Progress? { history.first { $0.series.id == id } }
 
     func record(_ series: HGSeries, episode: Int, position: Double) {
+        // 重新观看 = 这条记录重新成立，解除之前的删除标记
+        if removedHistory.remove(series.id) != nil { saveRemovedHistory() }
         history.removeAll { $0.series.id == series.id }
         history.insert(Progress(series: series, episodeIndex: episode, position: position, updatedAt: Date()), at: 0)
         if history.count > 200 { history.removeLast(history.count - 200) }
@@ -95,7 +101,17 @@ final class HGLibrary {
         Task.detached { await HGAPI.syncProgress(sid, vid: vid, index: episode, positionMs: ms) }
     }
 
-    func removeHistory(_ id: String) { history.removeAll { $0.series.id == id }; save() }
+    /// 删除观看记录：本机记录真删并落盘；同时记删除标记，
+    /// 云端同剧记录（无删除接口、刷新会拉回）在合并时被过滤，不再复活。
+    func removeHistory(_ id: String) {
+        history.removeAll { $0.series.id == id }
+        removedHistory.insert(id)
+        save(); saveRemovedHistory()
+    }
+    func isHistoryRemoved(_ id: String) -> Bool { removedHistory.contains(id) }
+    private func saveRemovedHistory() {
+        UserDefaults.standard.set(Array(removedHistory.suffix(1000)), forKey: "hg.history.removed.\(space)")
+    }
 
     func isFavorite(_ id: String) -> Bool { favorites.contains { $0.id == id } }
 
