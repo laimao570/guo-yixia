@@ -895,6 +895,10 @@ struct HGMineSettings: View {
     @AppStorage(DYDanmakuPolicy.placementKey) private var danmakuPlacement = DYDanmakuPolicy.Placement.top.rawValue
     @AppStorage(HGNowPlaying.key) private var nowPlayingCard = true
     @State private var cacheBytes: Int64?
+    @State private var signerURL = HGSigner.url
+    @State private var signerToken = HGSigner.token
+    @State private var signerStatus = ""
+    @State private var signerBusy = false
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var scheme
 
@@ -959,6 +963,45 @@ struct HGMineSettings: View {
                             .frame(width: 51, height: 31, alignment: .trailing)
                             .accessibilityIdentifier("hg.settings.nowPlayingCard")
                     }
+                }
+                                HGGlassSection(title: "签名服务", footerExpandable: true,
+                               footer: "自部署 openhongguo-signer 的地址和 token（token 存钥匙串）。保存时会先探活。取播放地址失败时会自动改走签名服务，成功后 30 分钟内优先使用；签名服务连不上会退回原来的播放方式。") {
+                    HGSettingRow(icon: "key.fill", tint: HGTheme.settingBlue, title: "服务地址",
+                                 subtitle: "如 https://signer.example.com，清空保存即停用", expandableSubtitle: true) {
+                        TextField("https://…", text: $signerURL)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .keyboardType(.URL).multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 180).accessibilityIdentifier("hg.settings.signerURL")
+                    }
+                    HGSettingRow(icon: "lock.fill", tint: HGTheme.settingBlue, title: "Token") {
+                        SecureField("token", text: $signerToken)
+                            .multilineTextAlignment(.trailing).frame(maxWidth: 180)
+                            .accessibilityIdentifier("hg.settings.signerToken")
+                    }
+                    Button {
+                        signerBusy = true; signerStatus = "检查中…"
+                        Task {
+                            let u = signerURL.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if u.isEmpty {
+                                HGSigner.save(url: "", token: ""); signerToken = ""
+                                signerStatus = "已停用签名服务"
+                            } else {
+                                do {
+                                    try await HGSigner.probe(url: u, token: signerToken)
+                                    HGSigner.save(url: u, token: signerToken)
+                                    signerStatus = "探活通过，已保存"
+                                } catch {
+                                    signerStatus = (error as NSError).localizedDescription
+                                }
+                            }
+                            signerBusy = false
+                        }
+                    } label: {
+                        HGSettingRow(icon: "checkmark.seal.fill", tint: HGTheme.settingBlue, title: "保存并探活",
+                                     subtitle: signerStatus.isEmpty ? nil : signerStatus, expandableSubtitle: true) {
+                            if signerBusy { ProgressView().controlSize(.small) }
+                        }
+                    }.buttonStyle(.plain).disabled(signerBusy).accessibilityIdentifier("hg.settings.signerSave")
                 }
                 HGGlassSection(title: "存储") {
                     NavigationLink { DYStorageScreen() } label: {

@@ -170,6 +170,8 @@ struct HGAboutScreen: View {
                use: "借鉴 hongguo-drama 二次开发（取源核心）：签名、取片源、解密、搜索、分类、弹幕（core/upstream 原样搬运）"),
         Credit(name: "绿果TV", repo: "Amor5207/lvguo-tv", license: "GPL-3.0",
                use: "借鉴绿果TV 二次开发：账号推荐流、云端历史 / 收藏、手机号登录、分集评论、头像地址、写接口签名"),
+        Credit(name: "开心果 / openhongguo", repo: "kadaliao/kaixinguo-ios", license: "见原仓库",
+               use: "借鉴开心果 / openhongguo 二次开发：自部署签名服务（openhongguo-signer）播放兜底与探活方式"),
         Credit(name: "DouDuo", repo: "81199000/DouDuo", license: "MIT",
                use: "借鉴 DouDuo 二次开发：播放器、手势、弹幕引擎、右侧栏、缓存管理界面"),
     ]
