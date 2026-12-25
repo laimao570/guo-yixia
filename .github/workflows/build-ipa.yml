@@ -1,6 +1,6 @@
 # 猫果未签名 IPA 编译（手动触发；本地备好，未经批准不推送、不触发）
 # 基于 project.yml 只读审查：XcodeGen 生成 HongGuo 工程，core/ 用 Node 打包 JS 核心（preBuildScript 也会在有 node_modules 时打包），
-# Vendor/lvguo 静态库随仓库提供。需要 Xcode 26+（液态玻璃 API）与 iOS 18.4 部署目标。
+# Vendor/lvguo 静态库随仓库提供。代码用了 iOS 27 API，必须 xcode-27（Intel+Xcode 26.6 编不过，run #22 已验证）。Swift 包 openhongguo 0.4.2-kx.1 播放兜底。
 name: Build IPA
 
 on:
@@ -9,22 +9,24 @@ on:
       version:
         description: "版本号（IPA 文件名用，须与 project.yml MARKETING_VERSION 一致）"
         required: true
-        default: "1.1.1"
+        default: "1.1.2"
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select Xcode 26.6
+      - name: Select latest Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
 
       - name: Setup Node
@@ -45,6 +47,9 @@ jobs:
 
       - name: Generate project
         run: xcodegen generate
+
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project HongGuo.xcodeproj -scheme HongGuo
 
       - name: Build unsigned app
         run: |
