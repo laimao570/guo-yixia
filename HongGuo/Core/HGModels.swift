@@ -290,11 +290,24 @@ enum HGAPI {
         #else
         let skipLV = false
         #endif
-        if !skipLV {
-            do { return try await LVCore.shared.source(vid) }
-            catch { HGTrace.log("lvcore source \(vid) 失败，退回 JS：\(error.localizedDescription)") }
+        // 签名服务兜底（借鉴开心果）：成功后 30 分钟内优先签名服务；
+        // 现有链路失败且已配置签名服务时改走签名服务，签名服务也失败退回原错误。
+        if HGSigner.remoteFirst {
+            do { return try await HGSigner.source(vid) }
+            catch { HGTrace.log("签名服务 source \(vid) 失败，退回现有链路：\(error.localizedDescription)") }
         }
-        return try core.decode(HGSource.self, try await core.call("source", [vid, "auto"]))
+        do {
+            if !skipLV {
+                do { return try await LVCore.shared.source(vid) }
+                catch { HGTrace.log("lvcore source \(vid) 失败，退回 JS：\(error.localizedDescription)") }
+            }
+            return try core.decode(HGSource.self, try await core.call("source", [vid, "auto"]))
+        } catch {
+            let original = error
+            guard HGSigner.isConfigured, !HGSigner.remoteFirst else { throw original }
+            do { return try await HGSigner.source(vid) }
+            catch { HGTrace.log("签名服务兜底 \(vid) 失败，退回原错误：\(error.localizedDescription)"); throw original }
+        }
     }
 
     /// 一个时间窗的弹幕；next = 下一窗的起点（毫秒），nil = 没有了。
